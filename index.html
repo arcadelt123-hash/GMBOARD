@@ -92,6 +92,8 @@ button,select,input,textarea{font:inherit;color:inherit}
 .bx.t-img .hd{background:transparent;padding:4px 2px}
 .bx.t-img .hd input{text-align:center;font-weight:600}
 .bx.t-img .rs{right:2px;bottom:2px}
+.bx.pub::before{content:'공개함';position:absolute;right:6px;bottom:3px;background:#2f7d4f;color:#fff;font-size:10px;font-weight:700;padding:1px 7px;border-radius:999px;pointer-events:none;z-index:5}
+.bx.jq{box-shadow:0 0 0 2px #b8481f80}
 .bx.snd::after{content:'저널로';position:absolute;left:6px;bottom:3px;background:#3b6fa8;color:#fff;font-size:10px;font-weight:700;padding:1px 7px;border-radius:999px;pointer-events:none;z-index:5}
 .bx.t-img.card{padding:8px 6px 6px;border-radius:12px;border:1.5px dashed #b9a67a;background:var(--c,#fffdf6);box-shadow:0 2px 6px #0003}
 .bx.t-img.card.pc{border:1.5px solid #b8893a;background:#efe0b8}
@@ -357,7 +359,7 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','
 function whoHtml(b){return b.who&&b.who.length?'<div class="who">'+b.who.map(i=>`<span class="wc" data-w="${i}" style="--wc:${chCol(i)}">${esc(chName(i))}</span>`).join('')+'</div>':''}
 function boxEl(b){
   const d=document.createElement('div');d.dataset.id=b.id;
-  d.className='bx t-'+b.t+(b.fold?' fold1':'')+(b.bd?' hasbd':'')+(b.snd?' snd':'');
+  d.className='bx t-'+b.t+(b.fold?' fold1':'')+(b.bd?' hasbd':'')+(b.snd?' snd':'')+(b.pub?' pub':'')+(b.jq?' jq':'');if(b.jq)d.title='퀘스트: '+(b.jqn||'');
   d.style.cssText=`left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px;--c:${b.c};--fs:${b.fs||15}px;${b.bd?`--bds:${b.bd.s||'solid'};--bdc:${b.bd.c||'#c9b98f'};--bdw:${b.bd.w==null?2:b.bd.w}px;--bdr:${b.bd.r==null?12:b.bd.r}px;`:''}z-index:${b.t==='frame'?0:(b.z||1)}`;
   if(b.t==='img'&&b.card){d.className+=' card'+(b.r20&&b.r20.pc?' pc':'');d.innerHTML=`<div class="im"><img src="${esc(b.src)}" alt="" draggable="false"></div><div class="hd"><textarea data-a="title" rows="2" placeholder="이름">${esc(b.title)}</textarea></div><div class="rs" data-a="rs"></div>`;return d}
   if(b.t==='img'){d.innerHTML=`<div class="im"><img src="${esc(b.src)}" alt="" draggable="false"></div><div class="hd"><input data-a="title" value="${esc(b.title)}" placeholder="설명"></div>${whoHtml(b)}<div class="rs" data-a="rs"></div>`;return d}
@@ -917,11 +919,32 @@ function ctxMenu(x,y,b){
   const n=[...sel].map(bx).filter(o=>o&&o.t!=='frame').length,m=document.createElement('div');m.id='cmenu';
   m.style.cssText='position:fixed;z-index:99999;background:#fffdf6;border:1px solid #c9b98f;border-radius:10px;box-shadow:0 6px 18px #0005;padding:5px;display:flex;flex-direction:column;gap:3px;min-width:170px;left:'+Math.min(x,innerWidth-200)+'px;top:'+Math.min(y,innerHeight-130)+'px';
   const bt=(k,t)=>`<button data-k="${k}" style="text-align:left;padding:7px 10px;border:0;background:transparent;border-radius:7px;cursor:pointer;font:inherit;color:#3a2c10">${t}</button>`;
-  m.innerHTML=bt('s','어드벤처 저널로 보내기'+(n>1?' ('+n+'개)':''))+bt('u','보내기 표시 해제')+bt('d','상세정보')+bt('f','파일로 내보내기');
+  m.innerHTML=(EMB()?bt('p','저널에 바로 공개'+(n>1?' ('+n+'개)':''))+bt('q','저널 퀘스트에 GM 메모로 잇기')+(b&&b.jq?bt('qx','퀘스트 잇기 풀기'):''):'')+bt('s','어드벤처 저널로 보내기'+(n>1?' ('+n+'개)':''))+bt('u','보내기 표시 해제')+bt('d','상세정보')+bt('f','파일로 내보내기');
   document.body.appendChild(m);
-  m.querySelectorAll('button').forEach(o=>{o.onmouseenter=()=>o.style.background='#efe3c4';o.onmouseleave=()=>o.style.background='transparent';o.onclick=()=>{m.remove();const k=o.dataset.k;if(k==='s')sendJr(true);else if(k==='u')sendJr(false);else if(k==='d')boxDetail(b.id);else exportSel()}});
+  m.querySelectorAll('button').forEach(o=>{o.onmouseenter=()=>o.style.background='#efe3c4';o.onmouseleave=()=>o.style.background='transparent';o.onclick=()=>{m.remove();const k=o.dataset.k;if(k==='p')pubJr();else if(k==='q')linkJq();else if(k==='qx')unlinkJq();else if(k==='s')sendJr(true);else if(k==='u')sendJr(false);else if(k==='d')boxDetail(b.id);else exportSel()}});
   setTimeout(()=>document.addEventListener('pointerdown',function f(ev){if(!ev.target.closest('#cmenu'))m.remove();document.removeEventListener('pointerdown',f,true)},true),0);
 }
+/* ---------- 어드벤처 저널 안에서 열렸을 때 (저널 GM 전용 창) ---------- */
+function JRW(){try{return window.parent!==window&&parent.gbPublish?parent:null}catch(e){return null}}
+function EMB(){return !!JRW()}
+function selBoxes(){return [...sel].map(bx).filter(b=>b&&b.t!=='frame')}
+function pubJr(){
+  const J=JRW();if(!J)return;const bs=selBoxes();if(!bs.length)return toast('박스를 먼저 골라 주세요');
+  if(!confirm(bs.length+'개 박스를 어드벤처 저널에 공개할까요? PL에게 보이게 돼요.'))return;
+  let r;try{r=J.gbPublish(JSON.parse(JSON.stringify(bs)),{chars:JSON.parse(JSON.stringify(T.chars||[])),board:B.name||''})}catch(e){return toast('공개하지 못했어요: '+(e.message||e))}
+  snap();const now=Date.now();bs.forEach(b=>{if((r.ids||[]).includes(b.id)){b.pub=now;if(b.t==='memo')b.st=1;delete b.snd}});render();save();toast(r.msg||'공개했어요');
+}
+function linkJq(){
+  const J=JRW();if(!J)return;const bs=selBoxes();if(!bs.length)return toast('박스를 먼저 골라 주세요');
+  let L=[];try{L=J.gbQuestList()}catch(e){}
+  if(!L.length)return toast('저널에 퀘스트가 없어요');
+  dlgOpen('<h3 style="margin:0 0 6px">어느 퀘스트에 이을까요?</h3><div style="font-size:12px;color:#7a6a48;margin-bottom:6px">이은 박스는 저널에서 그 퀘스트를 열면 GM에게만 옆에 보여요.</div><input id="jq_f" placeholder="퀘스트 검색" style="width:100%;border:1px solid var(--line);border-radius:8px;padding:6px 8px;margin-bottom:6px"><div id="jq_l" style="max-height:50vh;overflow:auto"></div><div class="row"><span style="flex:1"></span><button onclick="dlgClose()">닫기</button></div>');
+  const draw=()=>{const q=$('jq_f').value.trim().toLowerCase();$('jq_l').innerHTML=L.filter(x=>!q||String(x.title).toLowerCase().includes(q)).map(x=>`<button data-q="${esc(x.id)}" style="display:block;width:100%;text-align:left;padding:6px 8px;margin:2px 0;border:1px solid var(--line);border-radius:8px;background:#fffaf0;cursor:pointer">${esc(x.title)}${x.sub?` <small style="opacity:.6">${esc(x.sub)}</small>`:''}</button>`).join('')||'<div style="opacity:.6;padding:8px">없어요</div>'};
+  $('jq_f').oninput=draw;draw();
+  $('jq_l').onclick=e=>{const t=e.target.closest('[data-q]');if(!t)return;const x=L.find(y=>y.id===t.dataset.q);snap();bs.forEach(b=>{b.jq=x.id;b.jqn=x.title});dlgClose();render();save();toast(bs.length+'개 박스를 「'+x.title+'」에 이었어요')};
+}
+function unlinkJq(){const bs=selBoxes();snap();bs.forEach(b=>{delete b.jq;delete b.jqn});render();save();toast('잇기를 풀었어요')}
+window.gmbData=function(){try{return JSON.parse(syPayload())}catch(e){return null}};
 function sendJr(on){
   const bs=[...sel].map(bx).filter(b=>b&&b.t!=='frame');if(!bs.length)return toast('박스를 먼저 골라 주세요');
   snap&&snap();bs.forEach(b=>{if(on)b.snd=Date.now();else delete b.snd});render();save();
@@ -1375,6 +1398,9 @@ async function syncSetup(){
   SY.url=u.trim();SY.key=k;SY.rev='';localStorage.setItem('gmb_url',SY.url);localStorage.setItem('gmb_key',SY.key);localStorage.removeItem('gmb_rev');
   syLabel('연결 중…');await syPull();toast('서버와 연결했어요');
 }
+(function(){const J=JRW();if(!J)return;try{const c=J.gbCfg()||{};
+  if(!SY.url&&c.url&&c.key){SY.url=c.url;SY.key=c.key;localStorage.setItem('gmb_url',SY.url);localStorage.setItem('gmb_key',SY.key)}
+  else if(SY.url&&SY.key&&!(c.url&&c.key)&&J.gbCfgSet)J.gbCfgSet(SY.url,SY.key)}catch(e){}})();
 if(SY.url){syLabel('연결 중…');syPull();setInterval(()=>{if(!document.hidden)syPull()},20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)syPull()})}
 
 /* ---------- 시작 ---------- */
