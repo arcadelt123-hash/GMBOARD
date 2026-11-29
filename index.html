@@ -1405,8 +1405,10 @@ async function syPush(){
     if(r.ok){SY.rev=r.rev;SY.dirty=false;localStorage.setItem('gmb_rev',SY.rev);syLabel('동기화됨','ok')}
     else if(r.conflict){
       SY.busy=false;
-      if((await jConfirm('다른 기기에서 먼저 수정했어요.\n\n확인 = 그 기기의 내용을 불러와요 (이 기기에서 방금 한 변경은 사라져요)\n취소 = 이 기기의 내용으로 덮어써요'))){SY.dirty=false;await syPull(true)}
-      else{SY.rev=r.rev;localStorage.setItem('gmb_rev',SY.rev);SY.busy=false;return syPush()}
+      try{localStorage.setItem('gmb_conflict_bak',JSON.stringify({t:Date.now(),data:syPayload()}))}catch(e){}
+      if((await jConfirm('다른 기기에서 먼저 수정했어요.\n\n확인 = 그 기기의 내용을 불러와요 (이 기기 내용은 백업해 둬요)\n취소 = 지금은 아무것도 안 해요'))){SY.dirty=false;await syPull(true)}
+      else if((await jConfirm('이 기기의 내용으로 서버를 덮어쓸까요?\n\n다른 기기에서 한 변경은 사라져요.\n취소 = 저장하지 않고 그대로 둬요'))){SY.rev=r.rev;localStorage.setItem('gmb_rev',SY.rev);SY.busy=false;return syPush()}
+      else{syLabel('충돌: 아직 저장 안 됨');SY.busy=false;return}
     }else{syLabel(''+(r.error==='auth'?'비밀번호가 달라요':'저장 실패'));}
   }catch(e){syLabel('오프라인 (나중에 다시 시도)');setTimeout(syPush,15000)}
   SY.busy=false;
@@ -1429,7 +1431,7 @@ async function syPull(force){
 async function syncSetup(){
   const u=(await jPrompt('Apps Script 웹앱 주소 (비우면 서버 연결을 끊어요)',SY.url));if(u===null)return;
   if(!u.trim()){SY.url='';localStorage.removeItem('gmb_url');syLabel('서버 연결 안 됨');return}
-  const k=(await jPrompt('보드 비밀번호 (서버 스크립트에 적어 둔 것)',SY.key));if(k===null)return;
+  const k=await jAsk('보드 비밀번호 (서버 스크립트에 적어 둔 것)',{fields:[{v:SY.key,pw:1}]}).then(v=>v?v[0]:null);if(k===null)return;
   SY.url=u.trim();SY.key=k;SY.rev='';localStorage.setItem('gmb_url',SY.url);localStorage.setItem('gmb_key',SY.key);localStorage.removeItem('gmb_rev');
   syLabel('연결 중…');await syPull();toast('서버와 연결했어요');
 }
