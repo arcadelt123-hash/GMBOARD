@@ -93,7 +93,7 @@ button,select,input,textarea{font:inherit;color:inherit}
 .bx.t-img .hd input{text-align:center;font-weight:600}
 .bx.t-img .rs{right:2px;bottom:2px}
 .bx.pub::before{content:'공개함';position:absolute;right:6px;bottom:3px;background:#2f7d4f;color:#fff;font-size:10px;font-weight:700;padding:1px 7px;border-radius:999px;pointer-events:none;z-index:5}
-.bx.jq{box-shadow:0 0 0 2px #b8481f80}
+.bx.jq{box-shadow:0 0 0 2px #b8481f80} .bx[data-shop]:not(.snd)::after{content:'상점 · ' attr(data-shop);position:absolute;left:6px;bottom:3px;background:#8a5a00;color:#fff;font-size:10px;font-weight:700;padding:1px 7px;border-radius:999px;pointer-events:none;z-index:5;max-width:70%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bx.snd::after{content:'저널로';position:absolute;left:6px;bottom:3px;background:#3b6fa8;color:#fff;font-size:10px;font-weight:700;padding:1px 7px;border-radius:999px;pointer-events:none;z-index:5}
 .bx.t-img.card{padding:8px 6px 6px;border-radius:12px;border:1.5px dashed #b9a67a;background:var(--c,#fffdf6);box-shadow:0 2px 6px #0003}
 .bx.t-img.card.pc{border:1.5px solid #b8893a;background:#efe0b8}
@@ -379,7 +379,7 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','
 function whoHtml(b){return b.who&&b.who.length?'<div class="who">'+b.who.map(i=>`<span class="wc" data-w="${i}" style="--wc:${chCol(i)}">${esc(chName(i))}</span>`).join('')+'</div>':''}
 function boxEl(b){
   const d=document.createElement('div');d.dataset.id=b.id;
-  d.className='bx t-'+b.t+(b.fold?' fold1':'')+(b.bd?' hasbd':'')+(b.snd?' snd':'')+(b.pub?' pub':'')+(b.jq?' jq':'');if(b.jq)d.title='퀘스트: '+(b.jqn||'');
+  d.className='bx t-'+b.t+(b.fold?' fold1':'')+(b.bd?' hasbd':'')+(b.snd?' snd':'')+(b.pub?' pub':'')+(b.jq?' jq':'');if(b.jq)d.title='퀘스트: '+(b.jqn||'');if(b.shop){d.dataset.shop=b.shopn||'상점';d.title=(d.title?d.title+' · ':'')+'상점: '+(b.shopn||'')}
   d.style.cssText=`left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px;--c:${b.c};--fs:${b.fs||15}px;${b.bd?`--bds:${b.bd.s||'solid'};--bdc:${b.bd.c||'#c9b98f'};--bdw:${b.bd.w==null?2:b.bd.w}px;--bdr:${b.bd.r==null?12:b.bd.r}px;`:''}z-index:${b.t==='frame'?0:(b.z||1)}`;
   if(b.t==='img'&&b.card){d.className+=' card'+(b.r20&&b.r20.pc?' pc':'');d.innerHTML=`<div class="im"><img src="${esc(b.src)}" alt="" draggable="false"></div><div class="hd"><textarea data-a="title" rows="2" placeholder="이름">${esc(b.title)}</textarea></div><div class="rs" data-a="rs"></div>`;return d}
   if(b.t==='img'){d.innerHTML=`<div class="im"><img src="${esc(b.src)}" alt="" draggable="false"></div><div class="hd"><input data-a="title" value="${esc(b.title)}" placeholder="설명"></div>${whoHtml(b)}<div class="rs" data-a="rs"></div>`;return d}
@@ -462,7 +462,7 @@ function selBar(){
   if(bs.length>1)h+='<button onclick="alignSel(\'left\')" title="왼쪽 맞춤">왼쪽 맞춤</button><button onclick="alignSel(\'top\')" title="위쪽 맞춤">위쪽 맞춤</button><button onclick="alignSel(\'hdist\')" title="가로 간격 고르게">가로 균등</button><button onclick="alignSel(\'vdist\')" title="세로 간격 고르게">세로 균등</button><button onclick="alignSel(\'size\')" title="처음 고른 박스 크기로 통일">크기 통일</button>';
   if(bs.length&&bs.every(b=>b.t!=='frame'))h+=`<button onclick="toggleStar()" title="진행 모드에서 ‘오늘 것’으로 모아 봐요">${bs.every(b=>b.star)?'오늘 것 해제':'오늘 것'}</button>`;
   h+='<button onclick="bdOpen()" title="고른 박스의 테두리를 바꿔요">테두리</button>';
-  h+='<button onclick="sendJr(true)" title="고른 박스를 어드벤처 저널로 보내기로 표시해요">저널로 보내기</button><button onclick="exportSel()" title="고른 박스만 저널로 가져올 수 있는 파일로 내보내요">내보내기</button>';
+  h+=(EMB()?'<button onclick="pubJr()" title="고른 박스를 어드벤처 저널에 바로 공개해요">저널에 공개</button>'+(bs.some(b=>b.pub)?'<button onclick="unpubJr()" title="공개했던 것을 저널에서 거둬요">거두기</button>':'')+(bs.length===1&&bs[0].shop?'<button onclick="shopTgl(bx([...sel][0]))" title="이 장면에 이은 상점을 열거나 닫아요">상점 열기·닫기</button>':''):'<button onclick="sendJr(true)" title="고른 박스를 어드벤처 저널로 보내기로 표시해요">저널로 보내기</button>')+'<button onclick="exportSel()" title="고른 박스만 저널로 가져올 수 있는 파일로 내보내요">내보내기</button>';
   h+='<button onclick="tplSaveSel()" title="선택한 박스를 템플릿으로 저장">저장</button>';
   h+='<button onclick="toFront()">맨 앞으로</button><button onclick="dup()">복제</button>';
   h+=`<button class="del" onclick="delSel()">삭제${bs.length>1?' ('+bs.length+')':''}</button>`;
@@ -939,9 +939,10 @@ function ctxMenu(x,y,b){
   const n=[...sel].map(bx).filter(o=>o&&o.t!=='frame').length,m=document.createElement('div');m.id='cmenu';
   m.style.cssText='position:fixed;z-index:99999;background:#fffdf6;border:1px solid #c9b98f;border-radius:10px;box-shadow:0 6px 18px #0005;padding:5px;display:flex;flex-direction:column;gap:3px;min-width:170px;left:'+Math.min(x,innerWidth-200)+'px;top:'+Math.min(y,innerHeight-130)+'px';
   const bt=(k,t)=>`<button data-k="${k}" style="text-align:left;padding:7px 10px;border:0;background:transparent;border-radius:7px;cursor:pointer;font:inherit;color:#3a2c10">${t}</button>`;
-  m.innerHTML=(EMB()?bt('p','저널에 바로 공개'+(n>1?' ('+n+'개)':''))+bt('q','저널 퀘스트에 GM 메모로 잇기')+(b&&b.jq?bt('qx','퀘스트 잇기 풀기'):''):'')+bt('s','어드벤처 저널로 보내기'+(n>1?' ('+n+'개)':''))+bt('u','보내기 표시 해제')+bt('d','상세정보')+bt('f','파일로 내보내기');
+  const anyPub=selBoxes().some(o=>o.pub);
+  m.innerHTML=(EMB()?bt('p','저널에 바로 공개'+(n>1?' ('+n+'개)':''))+(anyPub?bt('x','저널에서 거두기'):'')+bt('q','저널 퀘스트에 GM 메모로 잇기')+(b&&b.jq?bt('qx','퀘스트 잇기 풀기'):'')+(b&&b.shop?bt('mo','상점 열기 · 닫기 ('+esc(b.shopn||'상점')+')')+bt('mx','상인 잇기 풀기'):bt('m','이 장면에 상인 잇기')):bt('s','어드벤처 저널로 보내기'+(n>1?' ('+n+'개)':''))+bt('u','보내기 표시 해제'))+bt('d','상세정보')+bt('f','파일로 내보내기');
   document.body.appendChild(m);
-  m.querySelectorAll('button').forEach(o=>{o.onmouseenter=()=>o.style.background='#efe3c4';o.onmouseleave=()=>o.style.background='transparent';o.onclick=()=>{m.remove();const k=o.dataset.k;if(k==='p')pubJr();else if(k==='q')linkJq();else if(k==='qx')unlinkJq();else if(k==='s')sendJr(true);else if(k==='u')sendJr(false);else if(k==='d')boxDetail(b.id);else exportSel()}});
+  m.querySelectorAll('button').forEach(o=>{o.onmouseenter=()=>o.style.background='#efe3c4';o.onmouseleave=()=>o.style.background='transparent';o.onclick=()=>{m.remove();const k=o.dataset.k;if(k==='p')pubJr();else if(k==='x')unpubJr();else if(k==='m')linkShop();else if(k==='mo')shopTgl(b);else if(k==='mx')unlinkShop();else if(k==='q')linkJq();else if(k==='qx')unlinkJq();else if(k==='s')sendJr(true);else if(k==='u')sendJr(false);else if(k==='d')boxDetail(b.id);else exportSel()}});
   setTimeout(()=>document.addEventListener('pointerdown',function f(ev){if(!ev.target.closest('#cmenu'))m.remove();document.removeEventListener('pointerdown',f,true)},true),0);
 }
 /* ---------- 어드벤처 저널 안에서 열렸을 때 (저널 GM 전용 창) ---------- */
@@ -964,6 +965,20 @@ function linkJq(){
   $('jq_l').onclick=e=>{const t=e.target.closest('[data-q]');if(!t)return;const x=L.find(y=>y.id===t.dataset.q);snap();bs.forEach(b=>{b.jq=x.id;b.jqn=x.title});dlgClose();render();save();toast(bs.length+'개 박스를 「'+x.title+'」에 이었어요')};
 }
 function unlinkJq(){const bs=selBoxes();snap();bs.forEach(b=>{delete b.jq;delete b.jqn});render();save();toast('잇기를 풀었어요')}
+async function unpubJr(){
+  const J=JRW();if(!J)return;const bs=selBoxes().filter(b=>b.pub);if(!bs.length)return toast('공개한 박스를 골라 주세요');
+  if(!(await jConfirm(bs.length+'개 박스를 저널에서 거둘까요? 그 박스로 만든 인물·단서·퀘스트가 저널에서 빠져요.','거두기')))return;
+  let r;try{r=J.gbUnpublish(bs.map(b=>b.id))}catch(e){return toast('거두지 못했어요: '+(e.message||e))}
+  snap();bs.forEach(b=>{delete b.pub});render();save();toast(r.msg||'거뒀어요');
+}
+function linkShop(){
+  const J=JRW();if(!J)return;const bs=selBoxes();if(bs.length!==1)return toast('박스 하나를 골라 주세요');
+  let L=[];try{L=J.gbShopList()}catch(e){}if(!L.length)return toast('저널에 상점이 없어요');
+  dlgOpen('<h3 style="margin:0 0 6px">이 장면에 이을 상인</h3><div style="font-size:12px;color:#7a6a48;margin-bottom:6px">이으면 박스 우클릭이나 위 도구 줄에서 상점을 바로 열고 닫을 수 있어요.</div><div id="sh_l" style="display:flex;flex-direction:column;gap:4px;max-height:50vh;overflow:auto">'+L.map(x=>'<button data-s="'+esc(x.id)+'" style="text-align:left;padding:6px 10px;border:1px solid #d9c79a;border-radius:8px;background:#fffaf0;cursor:pointer;font:inherit">'+esc(x.name)+(x.merchant&&x.merchant!==x.name?' · '+esc(x.merchant):'')+' <span style="opacity:.6;font-size:12px">'+(x.off?'닫힘':'열림')+'</span></button>').join('')+'</div>');
+  $('sh_l').onclick=e=>{const t=e.target.closest('[data-s]');if(!t)return;const x=L.find(y=>y.id===t.dataset.s);snap();bs[0].shop=x.id;bs[0].shopn=x.name;dlgClose();render();save();toast('「'+x.name+'」 상인을 이었어요')};
+}
+function unlinkShop(){const bs=selBoxes();snap();bs.forEach(b=>{delete b.shop;delete b.shopn});render();save();toast('상인 잇기를 풀었어요')}
+function shopTgl(b){const J=JRW();if(!J||!b||!b.shop)return;let r;try{r=J.gbShopToggle(b.shop)}catch(e){return toast('바꾸지 못했어요: '+(e.message||e))}toast(r.msg)}
 window.gmbData=function(){try{return JSON.parse(syPayload())}catch(e){return null}};
 function sendJr(on){
   const bs=[...sel].map(bx).filter(b=>b&&b.t!=='frame');if(!bs.length)return toast('박스를 먼저 골라 주세요');
