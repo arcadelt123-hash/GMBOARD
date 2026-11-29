@@ -197,6 +197,26 @@ body.play .bx.sel{outline:3px solid #e8a000}
 #morebtn{position:sticky;right:0;margin-left:auto;background:var(--bar)}
 @media (max-width:760px){#top .sep,#zoomv,#top button[onclick^="zoomBy"],#top button[onclick="redo()"]{display:none}#syncbtn{max-width:84px;overflow:hidden;text-overflow:ellipsis}#srch{width:110px}}
 </style>
+<script>/* 2026-11-29: 브라우저 기본 창 대신 화면 안 양피지 창 (확인·입력·알림) */
+(function () { if (window.jAsk) return; var E = function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var st = document.createElement('style'); st.textContent = "#jask{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:rgba(30,18,4,.28)}.jask-b{min-width:260px;max-width:min(420px,92vw);background:#fbf3df;color:#3b2a14;border:2px solid #b8893a;border-radius:10px;box-shadow:0 10px 30px rgba(40,20,0,.35);padding:14px 16px 12px;font:14px/1.5 'Gowun Batang','Noto Serif KR',serif}.jask-m{white-space:pre-line;margin-bottom:10px}.jask-f{display:flex;flex-direction:column;gap:2px;margin-bottom:8px;font-size:12px;color:#6b5330}.jask-f input{font:14px sans-serif;padding:5px 8px;border:1px solid #c9bb98;border-radius:6px;background:#fffaf0;color:#3b2a14}.jask-r{display:flex;justify-content:flex-end;gap:8px}.jask-r button{font:600 13px sans-serif;padding:5px 14px;border-radius:6px;cursor:pointer;border:1px solid #b8893a}.jask-x{background:transparent;color:#6b5330}.jask-o{background:#8a5a00;color:#fff8e6}";
+  (document.head || document.documentElement).appendChild(st);
+  window.jAsk = function (msg, opt) { opt = opt || {}; return new Promise(function (res) {
+    var old = document.getElementById('jask'); if (old && old._done) old._done();
+    var ov = document.createElement('div'); ov.id = 'jask'; var F = opt.fields || [];
+    ov.innerHTML = '<div class="jask-b" role="dialog" aria-modal="true">' + (msg ? '<div class="jask-m">' + E(msg) + '</div>' : '') + F.map(function (f, i) { return '<label class="jask-f">' + (f.l ? '<span>' + E(f.l) + '</span>' : '') + '<input ' + (f.pw ? 'type="password"' : 'type="text"') + ' value="' + E(f.v) + '"></label>'; }).join('') + '<div class="jask-r">' + (opt.alert ? '' : '<button type="button" class="jask-x">' + E(opt.no || '취소') + '</button>') + '<button type="button" class="jask-o">' + E(opt.ok || '확인') + '</button></div></div>';
+    var fin = false, done = function (v) { if (fin) return; fin = true; ov.remove(); document.removeEventListener('keydown', key, true); res(v); };
+    var ok = function () { done(F.length ? [].map.call(ov.querySelectorAll('input'), function (x) { return x.value; }) : true); }, no = function () { done(F.length ? null : false); };
+    var key = function (e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); no(); } else if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); e.stopPropagation(); ok(); } };
+    ov._done = no; document.addEventListener('keydown', key, true);
+    ov.addEventListener('pointerdown', function (e) { if (e.target === ov) no(); });
+    ov.querySelector('.jask-o').onclick = ok; var x = ov.querySelector('.jask-x'); if (x) x.onclick = no;
+    document.body.appendChild(ov); var inp = ov.querySelector('input'); if (inp) { inp.focus(); try { inp.select(); } catch (e) {} } else ov.querySelector('.jask-o').focus();
+  }); };
+  window.jConfirm = function (m, okTxt) { return window.jAsk(m, { ok: okTxt }); };
+  window.jPrompt = function (m, d) { return window.jAsk(m, { fields: [{ v: d }] }).then(function (v) { return v ? v[0] : null; }); };
+  window.jAlert = function (m) { return window.jAsk(String(m), { alert: 1 }); };
+})();</script>
 </head>
 <body>
 <div id="teambar"><div id="teams" style="display:flex;gap:4px"></div><button class="tb" onclick="addTeam()" title="새 팀(TRPG 캠페인)">＋ 팀</button><span style="flex:1"></span><button class="tb" onclick="charsEdit()" title="이 팀의 등장인물(PC·NPC) 목록">인물</button><button class="tb" onclick="kindsEdit()" title="메모 종류 편집">메모 종류</button></div>
@@ -316,13 +336,13 @@ function useTeam(id){
 }
 function drawTeams(){$('teams').innerHTML=S.teams.map(t=>`<div class="team${t.id===T.id?' on':''}" data-id="${t.id}">${esc(t.name)}</div>`).join('')}
 $('teams').addEventListener('click',e=>{const t=e.target.closest('.team');if(t&&t.dataset.id!==T.id)useTeam(t.dataset.id)});
-$('teams').addEventListener('dblclick',e=>{
+$('teams').addEventListener('dblclick',async e=>{
   const t=e.target.closest('.team');if(!t)return;const x=S.teams.find(a=>a.id===t.dataset.id);
-  const n=prompt('팀 이름 (비우면 삭제를 물어봐요)',x.name);if(n===null)return;
-  if(n.trim()===''){if(S.teams.length>1&&confirm('"'+x.name+'" 팀과 그 안의 보드·문서를 모두 삭제할까요? 되돌릴 수 없어요.')){S.teams=S.teams.filter(a=>a!==x);useTeam(S.teams[0].id)}return}
+  const n=(await jPrompt('팀 이름 (비우면 삭제를 물어봐요)',x.name));if(n===null)return;
+  if(n.trim()===''){if(S.teams.length>1&&(await jConfirm('"'+x.name+'" 팀과 그 안의 보드·문서를 모두 삭제할까요? 되돌릴 수 없어요.'))){S.teams=S.teams.filter(a=>a!==x);useTeam(S.teams[0].id)}return}
   x.name=n.trim();drawTeams();save();
 });
-function addTeam(){const n=prompt('새 팀(캠페인) 이름','팀 '+(S.teams.length+1));if(n===null)return;const t=newTeam(n||'새 팀');S.teams.push(t);useTeam(t.id)}
+async function addTeam(){const n=(await jPrompt('새 팀(캠페인) 이름','팀 '+(S.teams.length+1)));if(n===null)return;const t=newTeam(n||'새 팀');S.teams.push(t);useTeam(t.id)}
 let saveT=null;
 function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,ser())}catch(e){toast('저장 공간이 가득 찼어요. [저장(JSON)]으로 파일을 받아 두세요')}},350);syncDirty()}
 /* 되돌리기 */
@@ -470,16 +490,16 @@ function addBox(t,at){
   B.boxes.push(b);sel.clear();sel.add(b.id);render();
   const el=world.querySelector(`[data-id="${b.id}"] input`);if(el)el.focus();
 }
-function addBoard(){const n=prompt('새 보드 이름 (예: 세션 2)','세션 '+(S.boards.length+1));if(n===null)return;const b=newBoard(n||'새 보드');S.boards.push(b);switchBoard(b.id)}
+async function addBoard(){const n=(await jPrompt('새 보드 이름 (예: 세션 2)','세션 '+(S.boards.length+1)));if(n===null)return;const b=newBoard(n||'새 보드');S.boards.push(b);switchBoard(b.id)}
 function switchBoard(id){B=S.boards.find(b=>b.id===id);S.cur=id;sel.clear();selLine=null;hist=[];fut=[];hits.clear();drawTabs();render();save()}
 function drawTabs(){
   $('tabs').innerHTML=S.boards.map(b=>`<div class="tab${b.id===B.id?' on':''}" data-id="${b.id}">${esc(b.name)}</div>`).join('');
 }
 $('tabs').addEventListener('click',e=>{const t=e.target.closest('.tab');if(t&&t.dataset.id!==B.id)switchBoard(t.dataset.id)});
-$('tabs').addEventListener('dblclick',e=>{
+$('tabs').addEventListener('dblclick',async e=>{
   const t=e.target.closest('.tab');if(!t)return;const b=S.boards.find(x=>x.id===t.dataset.id);
-  const n=prompt('보드 이름 (비우면 삭제를 물어봐요)',b.name);if(n===null)return;
-  if(n.trim()===''){if(S.boards.length>1&&confirm('이 보드를 삭제할까요? 되돌릴 수 없어요.')){S.boards=S.boards.filter(x=>x!==b);switchBoard(S.boards[0].id)}return}
+  const n=(await jPrompt('보드 이름 (비우면 삭제를 물어봐요)',b.name));if(n===null)return;
+  if(n.trim()===''){if(S.boards.length>1&&(await jConfirm('이 보드를 삭제할까요? 되돌릴 수 없어요.'))){S.boards=S.boards.filter(x=>x!==b);switchBoard(S.boards[0].id)}return}
   b.name=n.trim();drawTabs();save();
 });
 
@@ -610,7 +630,7 @@ $('impj').onchange=async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
   try{const d=JSON.parse(await f.text());
     if(d.boards||d.teams){
-      const mode=confirm('확인 = 지금 내용 뒤에 추가해요 (팀으로 추가돼요)\n취소 = 지금 내용을 전부 이 파일로 교체');
+      const mode=(await jConfirm('확인 = 지금 내용 뒤에 추가해요 (팀으로 추가돼요)\n취소 = 지금 내용을 전부 이 파일로 교체'));
       commit();
       if(mode){let o=d.teams?d.teams:[{id:uid(),name:'가져온 보드',boards:d.boards,cur:d.cur,docs:d.docs||[],chars:[]}];o.forEach(t=>{t.id=uid();S.teams.push(t)});const sk=S.kinds;adopt({teams:S.teams,team:o[0].id,kinds:S.kinds||d.kinds});S.kinds=sk||S.kinds}else{adopt(d)}
     }else throw 0;
@@ -621,7 +641,7 @@ $('impf').onchange=async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
   const txt=await f.text(),nm=f.name.replace(/\.[^.]+$/,'');
   const parts=splitChapters(txt);
-  if(parts.length>1&&confirm('장(章)이 '+parts.length+'개 보여요.\n확인 = 장마다 보드 탭을 따로 만들어요\n취소 = 하나의 보드에 전부 담아요')){
+  if(parts.length>1&&(await jConfirm('장(章)이 '+parts.length+'개 보여요.\n확인 = 장마다 보드 탭을 따로 만들어요\n취소 = 하나의 보드에 전부 담아요'))){
     let n=0;parts.forEach(p=>{const bd=importText(p.text,p.title);S.boards.push(bd);n+=bd.boxes.length});
     switchBoard(S.boards[S.boards.length-parts.length].id);fitAll();toast(parts.length+'개 보드, '+n+'개 박스로 가져왔어요');return}
   const bd=importText(txt,nm);S.boards.push(bd);switchBoard(bd.id);fitAll();toast(bd.boxes.length+'개 박스로 나눠 가져왔어요');
@@ -698,7 +718,7 @@ function impcOpen(){$('impc').click()}
 $('impc').onchange=async e=>{
   const f=e.target.files[0];e.target.value='';if(!f||!window.__c)return;
   try{
-    const d=JSON.parse(await f.text());const skip=confirm('비활성 PC · 죽은(또는 사라진) NPC는 빼고 가져올까요?\n확인 = 빼고 가져오기 / 취소 = 전부 가져오기');
+    const d=JSON.parse(await f.text());const skip=(await jConfirm('비활성 PC · 죽은(또는 사라진) NPC는 빼고 가져올까요?\n확인 = 빼고 가져오기 / 취소 = 전부 가져오기'));
     const have=new Set(__c.map(c=>c.name.trim()));let n=0,pc=0;
     (d.pcs||[]).forEach(p=>{const nm=String(p.name||'').trim();if(!nm||have.has(nm)||(skip&&(p.off||p.st==='dead'||p.st==='out')))return;have.add(nm);__c.push({id:uid(),name:nm,c:'#f4b8b8'});n++;pc++});
     (d.globalNpcs||[]).forEach(p=>{const nm=String(p.name||'').trim();if(!nm||have.has(nm)||(skip&&(p.st==='dead'||p.st==='out'||p.st==='missing')))return;have.add(nm);__c.push({id:uid(),name:nm,c:'#a8d8ea'});n++});
@@ -928,9 +948,9 @@ function ctxMenu(x,y,b){
 function JRW(){try{return window.parent!==window&&parent.gbPublish?parent:null}catch(e){return null}}
 function EMB(){return !!JRW()}
 function selBoxes(){return [...sel].map(bx).filter(b=>b&&b.t!=='frame')}
-function pubJr(){
+async function pubJr(){
   const J=JRW();if(!J)return;const bs=selBoxes();if(!bs.length)return toast('박스를 먼저 골라 주세요');
-  if(!confirm(bs.length+'개 박스를 어드벤처 저널에 공개할까요? PL에게 보이게 돼요.'))return;
+  if(!(await jConfirm(bs.length+'개 박스를 어드벤처 저널에 공개할까요? PL에게 보이게 돼요.')))return;
   let r;try{r=J.gbPublish(JSON.parse(JSON.stringify(bs)),{chars:JSON.parse(JSON.stringify(T.chars||[])),board:B.name||''})}catch(e){return toast('공개하지 못했어요: '+(e.message||e))}
   snap();const now=Date.now();bs.forEach(b=>{if((r.ids||[]).includes(b.id)){b.pub=now;if(b.t==='memo')b.st=1;delete b.snd}});render();save();toast(r.msg||'공개했어요');
 }
@@ -986,9 +1006,9 @@ function alignSel(k){
   render();
 }
 function tplList(){return S.tpls=S.tpls||[]}
-function tplSaveSel(name){
+async function tplSaveSel(name){
   const bs=[...sel].map(bx).filter(Boolean);if(!bs.length)return toast('템플릿으로 저장할 박스를 먼저 골라 주세요');
-  if(name==null){name=prompt('템플릿 이름 (예: 전투 장면, NPC 소개)','');if(!name)return}
+  if(name==null){name=(await jPrompt('템플릿 이름 (예: 전투 장면, NPC 소개)',''));if(!name)return}
   const ox=Math.min(...bs.map(b=>b.x)),oy=Math.min(...bs.map(b=>b.y)),ids=bs.map(b=>b.id);
   const boxes=bs.map(b=>{const c=JSON.parse(JSON.stringify(b));delete c.jk;c.x-=ox;c.y-=oy;c.who=[];return c});
   const links=B.links.filter(l=>ids.includes(l.a)&&ids.includes(l.b)).map(l=>({a:ids.indexOf(l.a),b:ids.indexOf(l.b)}));
@@ -1006,7 +1026,7 @@ function tplIns(id){
   t.boxes.forEach((b,i)=>{const c=JSON.parse(JSON.stringify(b));c.id=ids[i];c.x=Math.round(c.x+cx);c.y=Math.round(c.y+cy);c.z=c.t==='frame'?0:z++;B.boxes.push(c);sel.add(c.id)});
   t.links.forEach(l=>B.links.push({a:ids[l.a],b:ids[l.b]}));dlgClose();render();toast('템플릿 「'+t.name+'」을 불러왔어요');
 }
-function tplDel(id){if(!confirm('이 템플릿을 삭제할까요?'))return;S.tpls=tplList().filter(t=>t.id!==id);save();tplOpen()}
+async function tplDel(id){if(!(await jConfirm('이 템플릿을 삭제할까요?')))return;S.tpls=tplList().filter(t=>t.id!==id);save();tplOpen()}
 function toggleStar(){snap();const bs=[...sel].map(bx).filter(Boolean),on=!bs.every(b=>b.star);bs.forEach(b=>b.star=on);render()}
 
 /* ---------- 세션 진행 모드 ---------- */
@@ -1113,7 +1133,7 @@ function docRender(){
 }
 $('dlist').addEventListener('click',e=>{const t=e.target.closest('.di');if(t){docCur=t.dataset.id;docRender()}});
 function docAdd(quiet){const d={id:uid(),name:'',html:''};docs().push(d);docCur=d.id;docRender();if(!quiet){$('dtitle').focus()}save()}
-function docDel(){const d=docs().find(x=>x.id===docCur);if(!d||!confirm('"'+(d.name||'제목 없는 문서')+'" 문서를 삭제할까요?'))return;S.docs=docs().filter(x=>x!==d);docCur=S.docs[0]&&S.docs[0].id;if(!S.docs.length)docAdd(true);docRender();save()}
+async function docDel(){const d=docs().find(x=>x.id===docCur);if(!d||!(await jConfirm('"'+(d.name||'제목 없는 문서')+'" 문서를 삭제할까요?')))return;S.docs=docs().filter(x=>x!==d);docCur=S.docs[0]&&S.docs[0].id;if(!S.docs.length)docAdd(true);docRender();save()}
 function dfmt(c,v){$('dbody').focus();document.execCommand(c,false,v||null);docSaveSoon()}
 function docSaveSoon(){
   const d=docs().find(x=>x.id===docCur);if(!d)return;
@@ -1370,7 +1390,7 @@ async function syPush(){
     if(r.ok){SY.rev=r.rev;SY.dirty=false;localStorage.setItem('gmb_rev',SY.rev);syLabel('동기화됨','ok')}
     else if(r.conflict){
       SY.busy=false;
-      if(confirm('다른 기기에서 먼저 수정했어요.\n\n확인 = 그 기기의 내용을 불러와요 (이 기기에서 방금 한 변경은 사라져요)\n취소 = 이 기기의 내용으로 덮어써요')){SY.dirty=false;await syPull(true)}
+      if((await jConfirm('다른 기기에서 먼저 수정했어요.\n\n확인 = 그 기기의 내용을 불러와요 (이 기기에서 방금 한 변경은 사라져요)\n취소 = 이 기기의 내용으로 덮어써요'))){SY.dirty=false;await syPull(true)}
       else{SY.rev=r.rev;localStorage.setItem('gmb_rev',SY.rev);SY.busy=false;return syPush()}
     }else{syLabel(''+(r.error==='auth'?'비밀번호가 달라요':'저장 실패'));}
   }catch(e){syLabel('오프라인 (나중에 다시 시도)');setTimeout(syPush,15000)}
@@ -1392,9 +1412,9 @@ async function syPull(force){
   }catch(e){syLabel('오프라인')}
 }
 async function syncSetup(){
-  const u=prompt('Apps Script 웹앱 주소 (비우면 서버 연결을 끊어요)',SY.url);if(u===null)return;
+  const u=(await jPrompt('Apps Script 웹앱 주소 (비우면 서버 연결을 끊어요)',SY.url));if(u===null)return;
   if(!u.trim()){SY.url='';localStorage.removeItem('gmb_url');syLabel('서버 연결 안 됨');return}
-  const k=prompt('보드 비밀번호 (서버 스크립트에 적어 둔 것)',SY.key);if(k===null)return;
+  const k=(await jPrompt('보드 비밀번호 (서버 스크립트에 적어 둔 것)',SY.key));if(k===null)return;
   SY.url=u.trim();SY.key=k;SY.rev='';localStorage.setItem('gmb_url',SY.url);localStorage.setItem('gmb_key',SY.key);localStorage.removeItem('gmb_rev');
   syLabel('연결 중…');await syPull();toast('서버와 연결했어요');
 }
