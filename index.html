@@ -1958,7 +1958,7 @@ function ebReq(){return new Promise(res=>{
   const id='eb'+Date.now()+Math.random().toString(36).slice(2,6);let done=false;
   const on=e=>{const d=e.data;if(!d||d.src!=='r20jh-ext'||d.type!=='encMons'||d.id!==id)return;done=true;removeEventListener('message',on);res(d.data||{})};
   addEventListener('message',on);try{J.postMessage({src:'r20jh-journal',type:'encMons',id},location.origin)}catch(e){}
-  setTimeout(()=>{if(done)return;removeEventListener('message',on);res({err:'확장 프로그램이 답하지 않아요 (확장 0.8.64 이상이 필요해요). 지금은 SRD 몬스터만'})},7000);
+  setTimeout(()=>{if(done)return;removeEventListener('message',on);res({err:'확장 프로그램이 답하지 않아요 (확장을 최신으로 올려 주세요). 지금은 SRD 몬스터만'})},7000);
 })}
 async function ebParty(){
   const d=await ebReq();if(d&&d.pcs&&d.pcs.length)return d.pcs;
