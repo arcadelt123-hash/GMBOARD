@@ -211,6 +211,12 @@ body.play .bx.sel{outline:3px solid #e8a000}
 .ck .cka{border:1px dashed var(--line);border-radius:6px;background:#fffdf6;padding:3px 6px;font:inherit;font-size:13px;margin-top:3px;-webkit-user-select:text;user-select:text}
 #world.lod .bx .ck,#world.lod .bx .sbt{display:none}
 #dlgbox.wide{width:min(820px,96vw)}
+/* 2026-11-30 인카운터 빌더 (enc.js, 확장 GM 패널과 같은 화면) — 오른쪽에 붙여 두고 보드를 계속 써요 */
+#ebpane{position:fixed;top:0;right:0;bottom:0;width:min(400px,96vw);z-index:900;background:#ead9b2;border-left:2px solid #c9a045;box-shadow:-4px 0 14px #0005;display:none;flex-direction:column}
+#ebpane.show{display:flex}
+#ebpane .ebh{display:flex;align-items:center;gap:6px;padding:6px 10px;background:#7a1f1f;color:#f8e9c4;font-weight:700}
+#ebpane .ebh button{border:1px solid #c9a045;border-radius:4px;background:#f3e6c4;color:#2b1d0e;padding:1px 8px;cursor:pointer;font:12px sans-serif}
+#ebpane .ebb{flex:1;overflow:auto;padding:6px}
 .pm{display:flex;flex-direction:column;gap:6px}
 .pm button{text-align:left;display:flex;flex-direction:column;gap:1px;padding:8px 12px!important}
 .pm button span{font-size:12px;color:#7a6a48}
@@ -298,6 +304,7 @@ body.dark .tmr,body.dark .atc,body.dark .atsug span{background:#2a2218;color:var
   <span class="sep"></span>
   <button class="tb" onclick="clvOpenFn()" title="단서·떡밥 체크리스트">단서표</button>
   <button class="tb" onclick="prepMenu()" title="세션 준비: 준비 보드, PC 점검, 세력 시계, 즉흥 표, 세션 끝내기">준비</button>
+  <button class="tb" onclick="ebOpen()" title="인카운터 빌더: 몬스터를 찾아 넣고 파티 레벨로 난이도를 봐요 (옆에 띄워 둔 채로 써요)">인카운터</button>
   <button class="tb" onclick="playOn()" title="세션 진행 모드 (편집 도구를 숨기고 크게 보여줘요)">▶ 진행</button>
   <button class="tb" id="syncbtn" onclick="syncSetup()" title="서버 연결 (여러 기기에서 같이 보기)">서버 연결 안 됨</button>
   <button class="tb" id="morebtn" onclick="toggleMore(event)" title="더 보기">⋯</button>
@@ -329,7 +336,7 @@ body.dark .tmr,body.dark .atc,body.dark .atsug span{background:#2a2218;color:var
   <input type="file" id="impj" accept=".json,application/json" hidden>
 </div>
 <div id="srr"></div>
-<div id="playbar"><button class="tb" onclick="playOff()">◀ 나가기</button><select class="tb" id="plb" onchange="switchBoard(this.value)"></select><button class="tb" id="plstar" onclick="playStar()">오늘 것만</button><button class="tb" onclick="clvOpenFn()">단서표</button><button class="tb" onclick="pcOpen()">PC</button><button class="tb" id="plclk" onclick="clkOpen()">시계</button><button class="tb" onclick="impOpen()">즉흥</button><button class="tb" onclick="encOpen()">조우</button><button class="tb" onclick="attOpen()">태도</button><button class="tb" id="pltm" onclick="tmOpen()">타이머</button><button class="tb" onclick="fitAll()">한눈에</button><span id="plspot"></span></div>
+<div id="playbar"><button class="tb" onclick="playOff()">◀ 나가기</button><select class="tb" id="plb" onchange="switchBoard(this.value)"></select><button class="tb" id="plstar" onclick="playStar()">오늘 것만</button><button class="tb" onclick="clvOpenFn()">단서표</button><button class="tb" onclick="pcOpen()">PC</button><button class="tb" id="plclk" onclick="clkOpen()">시계</button><button class="tb" onclick="impOpen()">즉흥</button><button class="tb" onclick="encOpen()">조우</button><button class="tb" onclick="ebOpen()" title="인카운터 빌더 (난이도 조절)">인카운터</button><button class="tb" onclick="attOpen()">태도</button><button class="tb" id="pltm" onclick="tmOpen()">타이머</button><button class="tb" onclick="fitAll()">한눈에</button><span id="plspot"></span></div>
 <div id="actv"></div>
 <div id="clv"><div id="clvbox"></div></div>
 <div id="sel"></div>
@@ -1060,6 +1067,7 @@ function manualOpen(){
   +S1('메모 · 인물',['<b>메모</b>는 종류(단서, 떡밥 등)와 공개 상태(미공개 / 공개함 / 회수)가 있어요. 칩을 누르면 바뀌고, 종류는 「메모 종류」에서 편집해요.','<b>인물</b>: 위쪽 「인물」에서 PC · NPC를 등록해요. 박스에 「인물」을 붙이면 「⋯」의 인물 필터로 모아 볼 수 있고, 박스의 인물 칩을 누르면 그 인물과 관련된 모든 것이 한 목록으로 떠요.','<b>우클릭 상세정보</b>: 박스를 우클릭하면 큰 이미지, 설명, GM 메모, 능력치(롤20에서 가져온 경우)를 한 창에서 봐요.','<b>카드 테두리</b>: 박스를 고르고 「테두리」를 누르면 종류, 색, 두께, 둥글기를 바꿀 수 있어요.'])
   +S1('문서 · 사진 · 지도',['<b>문서</b>: 큰 글쓰기 페이지예요. 글을 드래그해서 「선택에 메모」로 메모를 달고, 「보드 메모」로 보드에 옮겨요. 「박스로 나누기」는 제목마다 글 박스로 나눠 보드에 만들어요.','<b>사진</b>: 「＋ 사진」으로 올리거나 주소를 넣어요. 서버가 연결돼 있으면 Drive에 올라가서 용량이 차지 않아요.','<b>지도</b>: 「＋ 지도」로 이미지를 올리고 더블클릭으로 핀을 찍어요. 핀에 기록을 쓰고 박스(퀘스트)와 연결할 수 있어요.'])
   +S1('세션 진행',['<b>진행 모드</b>: 「진행」을 누르면 편집 도구를 숨기고 박스를 고정해요. 글과 공개 상태는 그대로 고칠 수 있어요. 「오늘 것만」은 「오늘 것」으로 표시한 박스만 모아 보여줘요. Esc나 「나가기」로 돌아와요.','<b>단서표</b>: 메모를 미공개 / 공개함 / 회수 칸으로 나눠 보여줘요. 이 보드 또는 팀 전체, 종류, 인물, 글자로 거를 수 있고 제목을 누르면 그 박스로 이동해요.','<b>검색</b>: 팀의 모든 보드 · 문서 · 문서 메모 · 지도 핀의 글을 한꺼번에 찾아요.'])
+  +S1('인카운터 빌더 (위쪽 「인카운터」, 진행 모드에도)',['오른쪽에 붙는 창이라 보드를 보면서 그때그때 고쳐요. 확장 GM 패널의 「인카운터」 탭과 같은 화면이에요.','<b>몬스터 찾기</b>: 한글 · 영어 · 초성(ㄱㅂㄹ) · <b>cr 2</b> · <b>cr 1-3 언데드</b>처럼 찾아요. SRD 몬스터 322종에, 저널을 GM으로 열고 확장이 있으면 Roll20 게임 캐릭터(시트의 CR)도 나와요. 「적」 · 「아군」으로 넣어요.','<b>난이도</b>: challengerated.com과 같은 계산(Challenge Ratings 2.0)이에요. 예상 HP 손실 %로 가벼움 · 멍듦 · 피투성이 · 혹독함 · 숨 막힘 · 압도적 · 짓눌림 · 궤멸 · 불가능을 보여 주고, 2024 공식 XP 예산도 같이 보여요.','<b>조절</b>: ＋ · −로 마릿수를 바꾸면 바로 다시 계산해요. 줄마다 「+1 → 혹독함」처럼 한 마리 더 넣으면 어떻게 되는지, 위쪽 「목표」를 고르면 몇 마리면 맞는지 알려 줘요. PC 이름을 누르면 이번 전투에서 빼요.','<b>맵에 꺼내기</b>: 「맵」 · 「모두 맵에 꺼내기」는 Roll20 !몬스터 명령으로 GM 층에 놓아요. 몬스터 칸의 「맵에 꺼내기」 창에서 「난이도 보기」를 누르면 그 몬스터들로 열려요.','웨이브(단계)를 나눠 따로 계산하고, 「이 전투 저장」으로 30개까지 기억해요(이 기기).'])
   +S1('세션 준비 (위쪽 「준비」)',['<b>준비 보드 만들기</b>: PC 점검 · 강한 시작 · 장면 · 비밀과 단서 10 · 장소 · NPC · 몬스터 · 보상 · 질문과 약속 칸을 한 번에 깔아요.','<b>PC 점검</b>: 저널 안에서 열면 PC의 목표 · 배경 · 최근 일(성장 기록, 가방 기록)이 떠요. 「이번에 조명」을 고르면 진행 모드 위쪽에 이름이 보여요.','<b>NPC 연기 메모</b>: NPC 박스를 고르고 「연기 메모」에 말투 · 버릇 · 원하는 것 · 비밀을 적어요. 진행 모드에서 그 박스를 누르면 크게 떠요.','<b>세력 시계</b>: 4 · 6 · 8칸. 조각을 눌러 채우고, 다 차면 알려 줘요. 「게임 날짜 N일마다 한 칸」을 켜면 저널의 게임 날짜가 지날 때 저절로 차요.','<b>즉흥 표</b>: 이름 · 선술집 · 소문 표에서 「굴리기」 한 번이면 메모가 생겨요. 표는 고치고 더할 수 있어요.','<b>몬스터 · 보상</b>: 몬스터 칸의 「맵에 꺼내기」는 Roll20에 !몬스터 명령을 보내요. 보상 칸의 「가방에 주기」는 저널 PC 가방에 바로 넣어요. 「물가 감 잡기」로 돈이 빵 몇 개인지 봐요.','<b>지난 이야기</b>: 「세션 끝내기」를 하면 다음 보드에 공개한 단서 · 지킨 약속 · 답한 질문 · 장면 시간을 모은 초안이 생겨요. 「준비 > 지난 이야기 초안」으로 언제든 다시 만들어요.','<b>NPC 태도 표</b>: NPC가 PC마다 적대 · 중립 · 우호 중 어떻게 보는지 칸을 눌러 적어요. 진행 모드에서 NPC를 누르면 같이 떠요.','<b>장소별 조우표</b>: 장소마다 조우 목록을 굴려 메모로 만들어요. 「고블린 x4」 같은 줄은 바로 맵에 꺼낼 수 있어요.','<b>장면 타이머</b>: 장면마다 예상 시간을 적고 시작 · 멈춤으로 재요. 진행 모드 위쪽에 지금 장면 시간이 보이고, 넘치면 빨갛게 돼요.','<b>질문 · 약속</b>: PL이 물은 것과 GM이 한 약속을 적고 체크해요. 「세션 끝내기」를 누르면 공개 안 한 단서와 못 한 약속을 다음 보드로 넘기고, 저널 세션 정리에 기록돼요.'])
   +S1('템플릿 · 정리 · 화면',['<b>템플릿</b>: 박스를 고르고 「저장」으로 박스 묶음(연결선 포함)을 저장해 두고, 「⋯ > 템플릿」에서 어느 보드에서나 불러와요.','<b>정렬</b>: 2개 이상 고르면 왼쪽 · 위쪽 맞춤, 가로 · 세로 균등, 크기 통일이 나와요. 「⋯ > 격자 맞춤」을 켜면 이동할 때 격자에 맞춰요.','<b>어두운 화면</b>은 「⋯」에서 켜요.'])
   +S1('가져오기 · 내보내기',['<b>저널 가져오기</b>: 어드벤처 저널에서 인물, 퀘스트, 지도, 아이템, 단서를 가져와요. 파일 없이 사이트 주소로 바로 가져올 수 있고, 사이트별 설정을 저장해 한꺼번에 가져오고 팀별로 나눠 담을 수 있어요. 다시 가져오면 합쳐지고 옮겨 둔 위치는 그대로예요.','<b>롤20 가져오기</b>: 롤20에서 <b>roll20_export.js</b>(API 스크립트)를 설치하고 채팅에 <b>!export all</b>을 입력하면 「EXPORT」 핸드아웃이 만들어져요. 그 글을 복사해 「⋯ > 롤20 가져오기」에 붙여넣으면 핸드아웃은 글 박스로, PC · NPC는 이미지와 이름이 있는 카드로 들어가요. 카드 테두리를 가져오기 전에 정할 수 있고, 같은 이름은 갱신만 해요.','<b>선택해서 내보내기</b>: 박스를 고르고 「내보내기」를 누르면 고른 박스만 파일로 내려받아요. 저널의 「GM 보드에서 가져오기 > 파일에서 불러오기」에서 열어요.','<b>저장 · 불러오기</b>: 「⋯」의 「저장(JSON)」 · 「불러오기」로 전체를 파일로 백업해요.'])
@@ -1752,7 +1760,7 @@ function monOpen(id){
   const b=bx(id);if(!b)return;const L=bodyLines(b).filter(x=>!/^—/.test(x)).map(monParse);
   dlgOpen(`<h3>몬스터 → Roll20 맵</h3><div style="font-size:12px;color:#7a6a48;margin-bottom:6px">Roll20 저널에 있는 같은 이름의 캐릭터를, GM이 지금 보고 있는 페이지의 GM 레이어에 놓아요(PL에게 안 보여요). 놓은 뒤 Roll20 채팅의 [토큰 층으로]를 누르면 PL에게 보여요. 확장이 없으면 명령이 복사돼요.</div>`
    +(L.length?L.map((m,i)=>`<div class="row"><b style="flex:1">${esc(m.name)}</b><span>×</span><input type="number" min="1" max="30" value="${m.n}" id="mn_${i}" style="width:56px"><button class="ok" onclick="monGo(${i})">맵에 꺼내기</button></div>`).join(''):'<div style="opacity:.6">몬스터 칸에 「고블린 x4」처럼 한 줄에 하나씩 적어 주세요.</div>')
-   +`<div class="row">${L.length>1?'<button onclick="monAll()">모두 꺼내기</button>':''}<span style="flex:1"></span><button onclick="dlgClose()">닫기</button></div>`);
+   +`<div class="row">${L.length>1?'<button onclick="monAll()">모두 꺼내기</button>':''}${L.length?'<button onclick="ebFromMon()" title="이 몬스터들로 인카운터 빌더를 열어 난이도를 봐요">난이도 보기</button>':''}<span style="flex:1"></span><button onclick="dlgClose()">닫기</button></div>`);
   window.__mon=L;
 }
 const monCmd=(m,n)=>'!몬스터 '+Math.max(1,Math.min(30,n||1))+' '+String(m.name).replace(/[|\n]/g,' ').trim();
@@ -1941,6 +1949,34 @@ else{ // 처음이면 안내 박스 몇 개
   B.links.push({a:B.boxes[3].id,b:B.boxes[4].id});
   render();fitAll();
 }
+/* ---------- 2026-11-30: 인카운터 빌더 (enc.js) ----------
+   몬스터: SRD 322종 + 저널을 GM으로 열고 확장이 있으면 Roll20 게임 캐릭터(시트 CR). 파티: Roll20 PC 레벨, 없으면 저널 PC.
+   전투 목록은 이 기기(localStorage gmb_enc)에 저장해요. */
+let ebM=null;
+function ebReq(){return new Promise(res=>{
+  const J=JRW();if(!J)return res({err:'저널 안에서 열면 Roll20 게임 캐릭터도 찾아요 (지금은 SRD 몬스터만)'});
+  const id='eb'+Date.now()+Math.random().toString(36).slice(2,6);let done=false;
+  const on=e=>{const d=e.data;if(!d||d.src!=='r20jh-ext'||d.type!=='encMons'||d.id!==id)return;done=true;removeEventListener('message',on);res(d.data||{})};
+  addEventListener('message',on);try{J.postMessage({src:'r20jh-journal',type:'encMons',id},location.origin)}catch(e){}
+  setTimeout(()=>{if(done)return;removeEventListener('message',on);res({err:'확장 프로그램이 답하지 않아요 (확장 0.8.64 이상이 필요해요). 지금은 SRD 몬스터만'})},7000);
+})}
+async function ebParty(){
+  const d=await ebReq();if(d&&d.pcs&&d.pcs.length)return d.pcs;
+  return (await pcList()).map(p=>{const t=String(p.sub||'');const m=t.match(/Lv\.?\s*(\d+)/i)||t.match(/(\d+)\s*레벨/)||t.match(/[가-힣A-Za-z]\s*(\d{1,2})(?!\d)/);return{name:p.name,lv:m?+m[1]:1}});
+}
+function ebOpen(pre){
+  if(!window.R20Enc)return toast('enc.js를 못 불러왔어요. 새로 고쳐 주세요');
+  let p=$('ebpane');
+  if(!p){p=document.createElement('div');p.id='ebpane';p.innerHTML='<div class="ebh"><span style="flex:1">인카운터 빌더</span><button id="ebclose" title="닫기 (넣은 것은 그대로 남아요)">닫기</button></div><div class="ebb"><div></div></div>';document.body.appendChild(p);
+    $('ebclose').onclick=()=>p.classList.remove('show');
+    ebM=R20Enc.mount(p.querySelector('.ebb>div'),{loadMons:ebReq,loadParty:ebParty,partyHint:'Roll20 PC 시트 레벨(확장), 없으면 저널 PC로 불러와요',
+      send:cmd=>r20Send(cmd),get:()=>{try{return JSON.parse(localStorage.getItem('gmb_enc')||'null')}catch(e){return null}},
+      set:v=>{try{localStorage.setItem('gmb_enc',JSON.stringify(v))}catch(e){}}});}
+  p.classList.add('show');
+  if(pre&&pre.length&&ebM)ebM.load(pre);
+}
+function ebFromMon(){const L=(window.__mon||[]).map((m,i)=>({name:m.name,n:Math.max(1,Math.min(30,+($('mn_'+i)||{}).value||m.n||1))}));dlgClose();ebOpen(L)}
 </script>
+<script src="enc.js?v=1"></script>
 </body>
 </html>
