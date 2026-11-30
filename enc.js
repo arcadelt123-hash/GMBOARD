@@ -135,7 +135,7 @@
 
   function mount(el, ad) {
     const doc = el.ownerDocument; addCss(doc);
-    let st = blank(), mons = [], monsMsg = '', pollN = 0, pollT = null, q = '', saveT = null;
+    let st = blank(), mons = [], monsMsg = '', pollN = 0, pollT = null, q = '', saveT = null, watchTo = 0, seen = null;
     el.innerHTML = '<div class="enc-root"><div data-z="res"></div><div data-z="party" class="enc-sec"></div><div data-z="foes" class="enc-sec"></div>'
       + '<div class="enc-sec"><div class="enc-h">몬스터 찾기<span class="g"></span><button data-a="reload" title="Roll20 게임 캐릭터를 다시 읽어요">게임 목록 새로</button></div>'
       + '<input data-z="q" placeholder="이름·영어·초성 (예: 고블린, goblin, ㄱㅂㄹ, cr 2, cr 1-3 언데드)" style="width:100%">'
@@ -202,7 +202,8 @@
       Z('mmsg').textContent = monsMsg;
       Z('hits').innerHTML = (!q ? '<div class="enc-hint">' + (mons.length ? '게임 캐릭터 ' + mons.length + '개 + ' : '') + 'SRD 몬스터 ' + SRD.length + '종. 이름을 쳐 보세요.</div>' : '')
         + (L.length ? L.map((m, i) => `<div class="enc-hit"><span class="enc-cr">${esc(crStr(m.cr))}</span><span class="nm" title="${esc([m.name, m.en, m.type, m.size, m.hp ? 'HP ' + m.hp : '', m.ac ? 'AC ' + m.ac : ''].filter(Boolean).join(' · '))}">${esc(m.name)}<small>${esc([m.en && m.en !== m.name ? m.en : '', m.type].filter(Boolean).join(' · '))}</small><span class="enc-tag ${m.src === 'game' ? 'game' : 'srd'}">${m.src === 'game' ? '게임' : 'SRD'}</span></span><button data-a="hadd" data-i="${i}">적</button><button data-a="hally" data-i="${i}" title="PC 편 아군으로">아군</button></div>`).join('')
-          : (q ? '<div class="enc-hint">찾는 게 없어요. CR을 알면 위의 「CR만으로 넣기」로 넣고 이름을 바꿔요.</div>' : ''));
+          : (q ? '<div class="enc-hint">찾는 게 없어요. CR을 알면 위의 「CR만으로 넣기」로 넣고 이름을 바꿔요.</div>' : ''))
+        + (q && ad.compSearch ? `<div class="enc-foot" style="margin-top:5px"><button data-a="comp" title="Roll20 개요서 창을 이 검색어로 열어요. 몬스터를 맵에 끌어놓으면 캐릭터가 생기고, 여기 CR과 함께 떠요">개요서에서 「${esc(q.replace(/(^|\s)cr\s*[\d/.]+(\s*[-~]\s*[\d/.]+)?/i, ' ').trim() || q)}」 찾기</button>${watchTo > Date.now() ? '<span class="enc-hint">끌어놓은 몬스터를 기다리는 중…</span>' : ''}</div>` : '');
       Z('hits').__L = L;
     }
     function render() { renderRes(); renderParty(); renderFoes(); renderFoot(); }
@@ -217,7 +218,10 @@
       monsMsg = r && r.err ? r.err : (mons.length ? '게임 캐릭터 ' + mons.length + '개' + (r && r.pending ? ' · CR 읽는 중 ' + r.pending + '개 남음' : '') + (noCr ? ' · CR 모름 ' + noCr + '개(넣으면 직접 고르기)' : '') + (r && r.cached ? ' · 저장해 둔 목록' : '') : '');
       if (r && r.pcs && r.pcs.length && !st.party.length) { st.party = r.pcs.map(p => ({ name: p.name, lv: Math.max(1, Math.min(20, +p.lv || 1)), on: true })); changed(); }
       renderHits();
-      clearTimeout(pollT); if (r && r.pending && pollN++ < 30) pollT = setTimeout(loadMons, 2500);
+      const ids = new Set(mons.map(m => m.id || m.name));
+      if (seen) { const nw = mons.filter(m => !seen.has(m.id || m.name)); if (nw.length) note('새로 생긴 캐릭터: ' + nw.map(m => m.name + (m.cr != null ? ' (CR ' + crStr(m.cr) + ')' : ' (CR 읽는 중)')).join(', ') + '. 검색에서 「적」으로 넣어요.'); }
+      seen = ids;
+      clearTimeout(pollT); if (r && r.pending && pollN++ < 30) pollT = setTimeout(loadMons, 2500); else if (watchTo > Date.now()) pollT = setTimeout(loadMons, 4000);
     }
     function loadMons() { if (!ad.loadMons) return renderHits(); Promise.resolve(ad.loadMons()).then(setMons, e => { monsMsg = String(e && e.message || e); renderHits(); }); }
     async function loadParty(force) {
@@ -235,6 +239,8 @@
     el.addEventListener('click', e => {
       const b = e.target.closest('[data-a]'); if (!b || !el.contains(b)) return; const a = b.dataset.a, i = +b.dataset.i, w = W();
       if (b.tagName === 'SELECT' || (b.tagName === 'INPUT' && b.type !== 'button')) return;
+      if (a === 'comp') { const t = q.replace(/(^|\s)cr\s*[\d/.]+(\s*[-~]\s*[\d/.]+)?/i, ' ').trim() || q;
+        Promise.resolve(ad.compSearch(t)).then(r => { if (r && r.ok === false) return note(r.error || '개요서를 못 열었어요'); watchTo = Date.now() + 180000; pollN = 0; renderHits(); note('Roll20 개요서를 열었어요. 몬스터를 맵에 끌어놓으면 3분 동안 여기서 자동으로 찾아 보여 줘요.'); clearTimeout(pollT); pollT = setTimeout(loadMons, 3000); }); return; }
       if (a === 'reload') { pollN = 0; monsMsg = '읽는 중…'; renderHits(); return loadMons(); }
       if (a === 'pload') return loadParty(true);
       if (a === 'padd') { st.party.push({ name: 'PC ' + (st.party.length + 1), lv: (st.party[0] && st.party[0].lv) || 1, on: true }); return changed(); }

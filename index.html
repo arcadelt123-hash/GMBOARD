@@ -1953,15 +1953,15 @@ else{ // 처음이면 안내 박스 몇 개
    몬스터: SRD 322종 + 저널을 GM으로 열고 확장이 있으면 Roll20 게임 캐릭터(시트 CR). 파티: Roll20 PC 레벨, 없으면 저널 PC.
    전투 목록은 이 기기(localStorage gmb_enc)에 저장해요. */
 let ebM=null;
-function ebReq(){return new Promise(res=>{
+function ebReq(type,q){type=type||'encMons';return new Promise(res=>{
   const J=JRW();if(!J)return res({err:'저널 안에서 열면 Roll20 게임 캐릭터도 찾아요 (지금은 SRD 몬스터만)'});
   const id='eb'+Date.now()+Math.random().toString(36).slice(2,6);let done=false;
-  const on=e=>{const d=e.data;if(!d||d.src!=='r20jh-ext'||d.type!=='encMons'||d.id!==id)return;done=true;removeEventListener('message',on);res(d.data||{})};
-  addEventListener('message',on);try{J.postMessage({src:'r20jh-journal',type:'encMons',id},location.origin)}catch(e){}
-  setTimeout(()=>{if(done)return;removeEventListener('message',on);res({err:'확장 프로그램이 답하지 않아요 (확장을 최신으로 올려 주세요). 지금은 SRD 몬스터만'})},7000);
+  const on=e=>{const d=e.data;if(!d||d.src!=='r20jh-ext'||d.type!==type||d.id!==id)return;done=true;removeEventListener('message',on);res(d.data||{})};
+  addEventListener('message',on);try{J.postMessage({src:'r20jh-journal',type,id,q},location.origin)}catch(e){}
+  setTimeout(()=>{if(done)return;removeEventListener('message',on);res(type==='encComp'?{ok:false,error:'확장이 답하지 않아요 (확장 0.8.73 이상, Roll20 GM 화면이 열려 있어야 해요)'}:{err:'확장 프로그램이 답하지 않아요 (확장을 최신으로 올려 주세요). 지금은 SRD 몬스터만'})},7000);
 })}
 async function ebParty(){
-  const d=await ebReq();if(d&&d.pcs&&d.pcs.length)return d.pcs;
+  const d=await ebReq('encMons');if(d&&d.pcs&&d.pcs.length)return d.pcs;
   return (await pcList()).map(p=>{const t=String(p.sub||'');const m=t.match(/Lv\.?\s*(\d+)/i)||t.match(/(\d+)\s*레벨/)||t.match(/[가-힣A-Za-z]\s*(\d{1,2})(?!\d)/);return{name:p.name,lv:m?+m[1]:1}});
 }
 function ebOpen(pre){
@@ -1969,7 +1969,7 @@ function ebOpen(pre){
   let p=$('ebpane');
   if(!p){p=document.createElement('div');p.id='ebpane';p.innerHTML='<div class="ebh"><span style="flex:1">인카운터 빌더</span><button id="ebclose" title="닫기 (넣은 것은 그대로 남아요)">닫기</button></div><div class="ebb"><div></div></div>';document.body.appendChild(p);
     $('ebclose').onclick=()=>p.classList.remove('show');
-    ebM=R20Enc.mount(p.querySelector('.ebb>div'),{loadMons:ebReq,loadParty:ebParty,partyHint:'Roll20 PC 시트 레벨(확장), 없으면 저널 PC로 불러와요',
+    ebM=R20Enc.mount(p.querySelector('.ebb>div'),{loadMons:()=>ebReq('encMons'),compSearch:q=>EMB()?ebReq('encComp',q).then(r=>r&&r.ok?r:{ok:false,error:(r&&r.error)||'개요서를 못 열었어요'}):Promise.resolve({ok:false,error:'저널 안에서 GM 보드를 열어야 Roll20 개요서를 열 수 있어요'}),loadParty:ebParty,partyHint:'Roll20 PC 시트 레벨(확장), 없으면 저널 PC로 불러와요',
       send:cmd=>r20Send(cmd),get:()=>{try{return JSON.parse(localStorage.getItem('gmb_enc')||'null')}catch(e){return null}},
       set:v=>{try{localStorage.setItem('gmb_enc',JSON.stringify(v))}catch(e){}}});}
   p.classList.add('show');
@@ -1977,6 +1977,6 @@ function ebOpen(pre){
 }
 function ebFromMon(){const L=(window.__mon||[]).map((m,i)=>({name:m.name,n:Math.max(1,Math.min(30,+($('mn_'+i)||{}).value||m.n||1))}));dlgClose();ebOpen(L)}
 </script>
-<script src="enc.js?v=1"></script>
+<script src="enc.js?v=2"></script>
 </body>
 </html>
