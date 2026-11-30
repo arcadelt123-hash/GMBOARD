@@ -68,7 +68,8 @@
       for (const w of words) { const nw = norm(w);
         if (isCho(w)) { const i = m.__c.indexOf(w); if (i < 0) { ok = false; break; } score += i === 0 ? 3 : 1; continue; }
         const i = m.__h.indexOf(nw); if (i < 0) { ok = false; break; }
-        score += norm(m.name) === nw || norm(m.en) === nw ? 10 : norm(m.name).indexOf(nw) === 0 || norm(m.en).indexOf(nw) === 0 ? 5 : 1; }
+        const ns = m.__n || (m.__n = [m.name, m.en].concat(String(m.alias || '').split('|')).map(norm).filter(Boolean));
+        score += ns.indexOf(nw) >= 0 ? 10 : ns.some(x => x.indexOf(nw) === 0) ? 5 : 1; }
       if (!ok) continue; if (m.src === 'game') score += 2; out.push([score, m]); }
     out.sort((a, b) => b[0] - a[0] || (crNum(a[1].cr) || 0) - (crNum(b[1].cr) || 0) || String(a[1].name).localeCompare(String(b[1].name), 'ko'));
     return out.slice(0, lim || 40).map(x => x[1]);
@@ -134,10 +135,11 @@
   const blank = () => ({ party: [], waves: [{ id: uid(), name: '1', foes: [], decay: false }], w: 0, saved: [], target: 'Bloody' });
 
   function mount(el, ad) {
+    const GN = ad.srcName || '게임';   // 게임 캐릭터 이름표 (오프라인 저널은 '자료실')
     const doc = el.ownerDocument; addCss(doc);
     let st = blank(), mons = [], monsMsg = '', pollN = 0, pollT = null, q = '', saveT = null, watchTo = 0, seen = null;
     el.innerHTML = '<div class="enc-root"><div data-z="res"></div><div data-z="party" class="enc-sec"></div><div data-z="foes" class="enc-sec"></div>'
-      + '<div class="enc-sec"><div class="enc-h">몬스터 찾기<span class="g"></span><button data-a="reload" title="Roll20 게임 캐릭터를 다시 읽어요">게임 목록 새로</button></div>'
+      + `<div class="enc-sec"><div class="enc-h">몬스터 찾기<span class="g"></span><button data-a="reload" title="${esc(GN)} 목록을 다시 읽어요">${esc(GN)} 목록 새로</button></div>`
       + '<input data-z="q" placeholder="이름·영어·초성 (예: 고블린, goblin, ㄱㅂㄹ, cr 2, cr 1-3 언데드)" style="width:100%">'
       + '<div data-z="mmsg" class="enc-msg"></div><div data-z="hits" class="enc-hits"></div></div>'
       + '<div data-z="foot" class="enc-sec"></div><div data-z="msg" class="enc-msg"></div></div>';
@@ -184,12 +186,13 @@
         + '<button data-a="wadd" title="웨이브(단계) 추가">＋ 웨이브</button>' + (st.waves.length > 1 ? '<button data-a="wdel" title="이 웨이브 지우기">이 웨이브 지우기</button>' : '') + '</div>';
       const row = (f, i) => { let up = '';
         if (!f.ally && base.n) { const a = calcW(w, w.foes.map(x => x === f ? Object.assign({}, x, { n: x.n + 1 }) : x)).lvl; if (a !== base.lvl) up = '+1 → ' + a.ko; }
-        return `<div class="enc-row${f.ally ? ' ally' : ''}"><div class="nm"><b title="${esc(f.name)}">${esc(f.name)}${f.ally ? '<span class="enc-tag ally">아군</span>' : ''}<span class="enc-tag ${f.src === 'game' ? 'game' : 'srd'}">${f.src === 'game' ? '게임' : f.src === 'srd' ? 'SRD' : '직접'}</span></b>${up ? '<span class="enc-up">' + esc(up) + '</span>' : ''}</div>`
+        return `<div class="enc-row${f.ally ? ' ally' : ''}"><div class="nm"><b title="${esc(f.name)}">${esc(f.name)}${f.ally ? '<span class="enc-tag ally">아군</span>' : ''}<span class="enc-tag ${f.src === 'game' ? 'game' : 'srd'}">${f.src === 'game' ? esc(GN) : f.src === 'srd' ? 'SRD' : '직접'}</span></b>${up ? '<span class="enc-up">' + esc(up) + '</span>' : ''}</div>`
           + crSel(i, f.cr) + `<button class="pm" data-a="fm" data-i="${i}">−</button><span class="n">${f.n}</span><button class="pm" data-a="fp" data-i="${i}">＋</button>`
-          + (ad.send && !f.ally ? `<button data-a="fmap" data-i="${i}" title="Roll20 맵 GM 층에 ${f.n}마리 꺼내기 (!몬스터)">맵</button>` : '') + `<button data-a="fdel" data-i="${i}" title="빼기">×</button></div>`; };
+          + (ad.send && !f.ally ? `<button data-a="fmap" data-i="${i}" title="Roll20 맵 GM 층에 ${f.n}마리 꺼내기 (!몬스터)">맵</button>` : '')
+          + (ad.addFoes && !f.ally ? `<button data-a="fadd" data-i="${i}" title="전투 순서에 ${f.n}마리 넣기 (우선권 자동)">넣기</button>` : '') + `<button data-a="fdel" data-i="${i}" title="빼기">×</button></div>`; };
       Z('foes').innerHTML = `<div class="enc-h">적 · 아군<span class="g"></span><label class="enc-hint" title="여러 마리일 때 PC가 한 마리씩 잡아 줄어드는 효과까지 셈 (challengerated의 scaling)"><input type="checkbox" data-a="decay"${w.decay ? ' checked' : ''}> 집중 공격 보정</label></div>` + tabs
         + (w.foes.length ? w.foes.map(row).join('') : '<div class="enc-hint">아래에서 몬스터를 찾아 「적」이나 「아군」을 눌러요. 찾는 게 없으면 「CR만으로 넣기」.</div>')
-        + `<div class="enc-foot" style="margin-top:5px"><select data-z="qcr">${CRS.map(c => `<option${c === '1' ? ' selected' : ''}>${c}</option>`).join('')}</select><button data-a="crAdd">CR만으로 넣기</button><span style="flex:1"></span>${ad.send ? '<button class="pri" data-a="mapAll" title="이 웨이브 적을 모두 Roll20 맵 GM 층에 꺼내요">모두 맵에 꺼내기</button>' : ''}</div>`;
+        + `<div class="enc-foot" style="margin-top:5px"><select data-z="qcr">${CRS.map(c => `<option${c === '1' ? ' selected' : ''}>${c}</option>`).join('')}</select><button data-a="crAdd">CR만으로 넣기</button><span style="flex:1"></span>${ad.send ? '<button class="pri" data-a="mapAll" title="이 웨이브 적을 모두 Roll20 맵 GM 층에 꺼내요">모두 맵에 꺼내기</button>' : ''}${ad.addFoes ? '<button class="pri" data-a="addAll" title="이 웨이브 적을 모두 전투 순서에 넣어요 (우선권 자동 · 번호 자동)">모두 전투에 넣기</button>' : ''}</div>`;
     }
     function renderFoot() {
       Z('foot').innerHTML = `<div class="enc-foot"><button data-a="ssave">이 전투 저장</button><button data-a="clear">비우기</button><span style="flex:1"></span><span class="enc-hint">저장 ${st.saved.length}개</span></div>`
@@ -200,8 +203,8 @@
       const list = mons.concat(SRD.filter(m => !m.__dup));
       const L = search(list, q, q ? 40 : 25);
       Z('mmsg').textContent = monsMsg;
-      Z('hits').innerHTML = (!q ? '<div class="enc-hint">' + (mons.length ? '게임 캐릭터 ' + mons.length + '개 + ' : '') + 'SRD 몬스터 ' + SRD.length + '종. 이름을 쳐 보세요.</div>' : '')
-        + (L.length ? L.map((m, i) => `<div class="enc-hit"><span class="enc-cr">${esc(crStr(m.cr))}</span><span class="nm" title="${esc([m.name, m.en, m.type, m.size, m.hp ? 'HP ' + m.hp : '', m.ac ? 'AC ' + m.ac : ''].filter(Boolean).join(' · '))}">${esc(m.name)}<small>${esc([m.en && m.en !== m.name ? m.en : '', m.type].filter(Boolean).join(' · '))}</small><span class="enc-tag ${m.src === 'game' ? 'game' : 'srd'}">${m.src === 'game' ? '게임' : 'SRD'}</span></span><button data-a="hadd" data-i="${i}">적</button><button data-a="hally" data-i="${i}" title="PC 편 아군으로">아군</button></div>`).join('')
+      Z('hits').innerHTML = (!q ? '<div class="enc-hint">' + (mons.length ? GN + ' ' + mons.length + '개 + ' : '') + 'SRD 몬스터 ' + SRD.length + '종. 이름을 쳐 보세요.</div>' : '')
+        + (L.length ? L.map((m, i) => `<div class="enc-hit"><span class="enc-cr">${esc(crStr(m.cr))}</span><span class="nm" title="${esc([m.name, m.en, m.type, m.size, m.hp ? 'HP ' + m.hp : '', m.ac ? 'AC ' + m.ac : ''].filter(Boolean).join(' · '))}">${esc(m.name)}<small>${esc([m.en && m.en !== m.name ? m.en : '', m.type].filter(Boolean).join(' · '))}</small><span class="enc-tag ${m.src === 'game' ? 'game' : 'srd'}">${m.src === 'game' ? esc(GN) : 'SRD'}</span></span><button data-a="hadd" data-i="${i}">적</button><button data-a="hally" data-i="${i}" title="PC 편 아군으로">아군</button></div>`).join('')
           : (q ? '<div class="enc-hint">찾는 게 없어요. CR을 알면 위의 「CR만으로 넣기」로 넣고 이름을 바꿔요.</div>' : ''))
         + (q && ad.compSearch ? `<div class="enc-foot" style="margin-top:5px"><button data-a="comp" title="Roll20 개요서 창을 이 검색어로 열어요. 몬스터를 맵에 끌어놓으면 캐릭터가 생기고, 여기 CR과 함께 떠요">개요서에서 「${esc(q.replace(/(^|\s)cr\s*[\d/.]+(\s*[-~]\s*[\d/.]+)?/i, ' ').trim() || q)}」 찾기</button>${watchTo > Date.now() ? '<span class="enc-hint">끌어놓은 몬스터를 기다리는 중…</span>' : ''}</div>` : '');
       Z('hits').__L = L;
@@ -212,10 +215,10 @@
     function setMons(r) {
       const list = (r && r.mons) || [];
       SRD.forEach(m => { delete m.__dup; });
-      mons = list.filter(m => m && m.name).map(m => { const s = srdOf(m.name); let cr = m.cr != null && m.cr !== '' ? crStr(m.cr) : null;
-        if (s) s.__dup = true; return { name: m.name, en: s ? s.en : '', cr: cr != null ? cr : (s ? s.cr : null), crGuess: cr == null && !!s, type: s ? s.type : '', hp: s && s.hp, ac: s && s.ac, alias: s ? [s.name, s.alias].join('|') : '', src: 'game', id: m.id }; });
+      mons = list.filter(m => m && m.name).map(m => { const s = srdOf(m.name) || (m.en ? srdOf(m.en) : null); let cr = m.cr != null && m.cr !== '' ? crStr(m.cr) : null;
+        if (s) s.__dup = true; return { name: m.name, en: m.en || (s ? s.en : ''), cr: cr != null ? cr : (s ? s.cr : null), crGuess: cr == null && !!s, type: m.type || (s ? s.type : ''), hp: m.hp || (s && s.hp), ac: m.ac || (s && s.ac), alias: s ? [s.name, s.alias].join('|') : '', src: 'game', id: m.id }; });
       const noCr = mons.filter(m => m.cr == null).length;
-      monsMsg = r && r.err ? r.err : (mons.length ? '게임 캐릭터 ' + mons.length + '개' + (r && r.pending ? ' · CR 읽는 중 ' + r.pending + '개 남음' : '') + (noCr ? ' · CR 모름 ' + noCr + '개(넣으면 직접 고르기)' : '') + (r && r.cached ? ' · 저장해 둔 목록' : '') : '');
+      monsMsg = r && r.err ? r.err : (mons.length ? GN + ' ' + mons.length + '개' + (r && r.pending ? ' · CR 읽는 중 ' + r.pending + '개 남음' : '') + (noCr ? ' · CR 모름 ' + noCr + '개(넣으면 직접 고르기)' : '') + (r && r.cached ? ' · 저장해 둔 목록' : '') : '');
       if (r && r.pcs && r.pcs.length && !st.party.length) { st.party = r.pcs.map(p => ({ name: p.name, lv: Math.max(1, Math.min(20, +p.lv || 1)), on: true })); changed(); }
       renderHits();
       const ids = new Set(mons.map(m => m.id || m.name));
@@ -230,7 +233,7 @@
       st.party = L.map(p => ({ name: p.name, lv: Math.max(1, Math.min(20, +p.lv || 1)), on: true })); changed(); if (force) note('PC ' + L.length + '명을 불러왔어요. 레벨이 다르면 바로 고쳐 주세요.');
     }
     function addFoe(m, ally) { const w = W(); const f = w.foes.find(x => x.name === m.name && !!x.ally === !!ally);
-      if (f) f.n = Math.min(30, f.n + 1); else w.foes.push({ name: m.name, cr: m.cr != null ? crStr(m.cr) : '1', n: 1, src: m.src || 'manual', ally: !!ally });
+      if (f) f.n = Math.min(30, f.n + 1); else w.foes.push({ name: m.name, cr: m.cr != null ? crStr(m.cr) : '1', n: 1, src: m.src || 'manual', ally: !!ally, id: m.id, hp: m.hp, ac: m.ac });
       if (m.cr == null) note(m.name + ': 시트에서 CR을 못 읽었어요. CR을 골라 주세요.'); else if (m.crGuess) note(m.name + ': 시트에 CR이 없어 SRD ' + m.en + ' 값(CR ' + m.cr + ')을 썼어요.');
       changed(); }
     const cmdOf = f => '!몬스터 ' + Math.max(1, Math.min(30, f.n)) + ' ' + String(f.name).replace(/[|\n]/g, ' ').trim().slice(0, 70);
@@ -253,6 +256,8 @@
       if (a === 'fm') { const f = w.foes[i]; if (f) { f.n--; if (f.n <= 0) w.foes.splice(i, 1); } return changed(); }
       if (a === 'fdel') { w.foes.splice(i, 1); return changed(); }
       if (a === 'fmap') { const f = w.foes[i]; if (f) sendFoe(f); return; }
+      if (a === 'fadd') { const f = w.foes[i]; if (f) Promise.resolve(ad.addFoes([f])).then(t => t && note(t)); return; }
+      if (a === 'addAll') { const L = w.foes.filter(f => !f.ally && f.n > 0); if (!L.length) return note('넣을 적이 없어요.'); Promise.resolve(ad.addFoes(L)).then(t => t && note(t)); return; }
       if (a === 'mapAll') { const L = w.foes.filter(f => !f.ally && f.n > 0); if (!L.length) return note('꺼낼 적이 없어요.'); L.forEach((f, k) => setTimeout(() => sendFoe(f), k * 1200)); return note('Roll20에 ' + L.length + '가지를 차례로 보내요. GM 층에 놓이고, 채팅의 [토큰 층으로]를 누르면 PL에게 보여요.'); }
       if (a === 'crAdd') { const cr = Z('qcr').value; addFoe({ name: 'CR ' + cr + ' 몬스터', cr, src: 'manual' }); return; }
       if (a === 'hadd' || a === 'hally') { const m = (Z('hits').__L || [])[i]; if (m) addFoe(m, a === 'hally'); return; }
