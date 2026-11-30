@@ -239,6 +239,20 @@ body.play .bx.sel{outline:3px solid #e8a000}
 .imlast{font-size:12px;color:#7a6a48}
 .pt{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:4px}.pt td{border-bottom:1px solid #e3d3a6;padding:2px 4px}.pt td+td{text-align:right;white-space:nowrap}
 body.dark .pcc,body.dark .clr,body.dark .imr,body.dark #actv{background:#2a2218;color:var(--ink)}body.dark .pcc.on{background:#3a3020}body.dark .clr.full{background:#3a1f1a}body.dark .sesl{background:#221b12}
+.atw{max-height:52vh;overflow:auto}
+.att{border-collapse:collapse;font-size:13px}.att th{position:sticky;top:0;background:#fffaf0;padding:3px 6px;font-size:12px;white-space:nowrap}.att td{padding:2px 4px;border-bottom:1px solid #eadfc3;text-align:center}.att td.an{text-align:left;font-weight:700;white-space:nowrap}
+.atc{display:inline-block;min-width:38px;padding:2px 6px;border-radius:7px;cursor:pointer;border:1px solid var(--line);background:#fff;font-size:12px}
+.atc.a-h{background:#c0392b;color:#fff;border-color:#c0392b}.atc.a-n{background:#d9cfb4}.atc.a-f{background:#2f7d4f;color:#fff;border-color:#2f7d4f}
+.atx{cursor:pointer;color:#c0392b;padding:0 4px}
+.atsug{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}.atsug span{border:1px solid var(--line);border-radius:7px;padding:2px 8px;cursor:pointer;background:#fff;font-size:12px}.atsug span:hover{background:#ffe9a8}
+.atl{display:flex;flex-wrap:wrap;gap:6px;font-size:17px}.atl span b{color:var(--ac)}
+.tmr{display:flex;gap:6px;align-items:center;margin:4px 0;padding:4px 6px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.tmr input[type=text]{flex:1}.tmr input[type=number]{width:56px;border:1px solid var(--line);border-radius:6px;padding:3px}
+.tmr.on{border:2px solid #e8a000;background:#fff8e0}.tmr.over .tmv{color:#c0392b;font-weight:800}
+.tmv{font:700 15px ui-monospace,monospace;min-width:64px;text-align:right}
+.tmt{text-align:right;font-size:13px;margin:4px 0}
+#pltm.run{background:#e8b04a;color:#3a2610;font-weight:700}#pltm.over{background:#c0392b;color:#fff}
+body.dark .tmr,body.dark .atc,body.dark .atsug span{background:#2a2218;color:var(--ink)}body.dark .att th{background:#2a2218}body.dark .tmr.on{background:#3a3020}
 </style>
 <script>/* 2026-11-29: 브라우저 기본 창 대신 화면 안 양피지 창 (확인·입력·알림) */
 (function () { if (window.jAsk) return; var E = function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
@@ -315,7 +329,7 @@ body.dark .pcc,body.dark .clr,body.dark .imr,body.dark #actv{background:#2a2218;
   <input type="file" id="impj" accept=".json,application/json" hidden>
 </div>
 <div id="srr"></div>
-<div id="playbar"><button class="tb" onclick="playOff()">◀ 나가기</button><select class="tb" id="plb" onchange="switchBoard(this.value)"></select><button class="tb" id="plstar" onclick="playStar()">오늘 것만</button><button class="tb" onclick="clvOpenFn()">단서표</button><button class="tb" onclick="pcOpen()">PC</button><button class="tb" id="plclk" onclick="clkOpen()">시계</button><button class="tb" onclick="impOpen()">즉흥</button><button class="tb" onclick="fitAll()">한눈에</button><span id="plspot"></span></div>
+<div id="playbar"><button class="tb" onclick="playOff()">◀ 나가기</button><select class="tb" id="plb" onchange="switchBoard(this.value)"></select><button class="tb" id="plstar" onclick="playStar()">오늘 것만</button><button class="tb" onclick="clvOpenFn()">단서표</button><button class="tb" onclick="pcOpen()">PC</button><button class="tb" id="plclk" onclick="clkOpen()">시계</button><button class="tb" onclick="impOpen()">즉흥</button><button class="tb" onclick="encOpen()">조우</button><button class="tb" onclick="attOpen()">태도</button><button class="tb" id="pltm" onclick="tmOpen()">타이머</button><button class="tb" onclick="fitAll()">한눈에</button><span id="plspot"></span></div>
 <div id="actv"></div>
 <div id="clv"><div id="clvbox"></div></div>
 <div id="sel"></div>
@@ -541,7 +555,7 @@ function addBox(t,at){
   const el=world.querySelector(`[data-id="${b.id}"] input`);if(el)el.focus();
 }
 async function addBoard(){const n=(await jPrompt('새 보드 이름 (예: 세션 2)','세션 '+(S.boards.length+1)));if(n===null)return;const b=newBoard(n||'새 보드');S.boards.push(b);switchBoard(b.id)}
-function switchBoard(id){B=S.boards.find(b=>b.id===id);S.cur=id;sel.clear();selLine=null;hist=[];fut=[];hits.clear();drawTabs();render();save()}
+function switchBoard(id){B=S.boards.find(b=>b.id===id);S.cur=id;try{tmBar();spotBar()}catch(e){}sel.clear();selLine=null;hist=[];fut=[];hits.clear();drawTabs();render();save()}
 function drawTabs(){
   $('tabs').innerHTML=S.boards.map(b=>`<div class="tab${b.id===B.id?' on':''}" data-id="${b.id}">${esc(b.name)}</div>`).join('');
 }
@@ -1046,7 +1060,7 @@ function manualOpen(){
   +S1('메모 · 인물',['<b>메모</b>는 종류(단서, 떡밥 등)와 공개 상태(미공개 / 공개함 / 회수)가 있어요. 칩을 누르면 바뀌고, 종류는 「메모 종류」에서 편집해요.','<b>인물</b>: 위쪽 「인물」에서 PC · NPC를 등록해요. 박스에 「인물」을 붙이면 「⋯」의 인물 필터로 모아 볼 수 있고, 박스의 인물 칩을 누르면 그 인물과 관련된 모든 것이 한 목록으로 떠요.','<b>우클릭 상세정보</b>: 박스를 우클릭하면 큰 이미지, 설명, GM 메모, 능력치(롤20에서 가져온 경우)를 한 창에서 봐요.','<b>카드 테두리</b>: 박스를 고르고 「테두리」를 누르면 종류, 색, 두께, 둥글기를 바꿀 수 있어요.'])
   +S1('문서 · 사진 · 지도',['<b>문서</b>: 큰 글쓰기 페이지예요. 글을 드래그해서 「선택에 메모」로 메모를 달고, 「보드 메모」로 보드에 옮겨요. 「박스로 나누기」는 제목마다 글 박스로 나눠 보드에 만들어요.','<b>사진</b>: 「＋ 사진」으로 올리거나 주소를 넣어요. 서버가 연결돼 있으면 Drive에 올라가서 용량이 차지 않아요.','<b>지도</b>: 「＋ 지도」로 이미지를 올리고 더블클릭으로 핀을 찍어요. 핀에 기록을 쓰고 박스(퀘스트)와 연결할 수 있어요.'])
   +S1('세션 진행',['<b>진행 모드</b>: 「진행」을 누르면 편집 도구를 숨기고 박스를 고정해요. 글과 공개 상태는 그대로 고칠 수 있어요. 「오늘 것만」은 「오늘 것」으로 표시한 박스만 모아 보여줘요. Esc나 「나가기」로 돌아와요.','<b>단서표</b>: 메모를 미공개 / 공개함 / 회수 칸으로 나눠 보여줘요. 이 보드 또는 팀 전체, 종류, 인물, 글자로 거를 수 있고 제목을 누르면 그 박스로 이동해요.','<b>검색</b>: 팀의 모든 보드 · 문서 · 문서 메모 · 지도 핀의 글을 한꺼번에 찾아요.'])
-  +S1('세션 준비 (위쪽 「준비」)',['<b>준비 보드 만들기</b>: PC 점검 · 강한 시작 · 장면 · 비밀과 단서 10 · 장소 · NPC · 몬스터 · 보상 · 질문과 약속 칸을 한 번에 깔아요.','<b>PC 점검</b>: 저널 안에서 열면 PC의 목표 · 배경 · 최근 일(성장 기록, 가방 기록)이 떠요. 「이번에 조명」을 고르면 진행 모드 위쪽에 이름이 보여요.','<b>NPC 연기 메모</b>: NPC 박스를 고르고 「연기 메모」에 말투 · 버릇 · 원하는 것 · 비밀을 적어요. 진행 모드에서 그 박스를 누르면 크게 떠요.','<b>세력 시계</b>: 4 · 6 · 8칸. 조각을 눌러 채우고, 다 차면 알려 줘요. 「게임 날짜 N일마다 한 칸」을 켜면 저널의 게임 날짜가 지날 때 저절로 차요.','<b>즉흥 표</b>: 이름 · 선술집 · 소문 표에서 「굴리기」 한 번이면 메모가 생겨요. 표는 고치고 더할 수 있어요.','<b>몬스터 · 보상</b>: 몬스터 칸의 「맵에 꺼내기」는 Roll20에 !몬스터 명령을 보내요. 보상 칸의 「가방에 주기」는 저널 PC 가방에 바로 넣어요. 「물가 감 잡기」로 돈이 빵 몇 개인지 봐요.','<b>질문 · 약속</b>: PL이 물은 것과 GM이 한 약속을 적고 체크해요. 「세션 끝내기」를 누르면 공개 안 한 단서와 못 한 약속을 다음 보드로 넘기고, 저널 세션 정리에 기록돼요.'])
+  +S1('세션 준비 (위쪽 「준비」)',['<b>준비 보드 만들기</b>: PC 점검 · 강한 시작 · 장면 · 비밀과 단서 10 · 장소 · NPC · 몬스터 · 보상 · 질문과 약속 칸을 한 번에 깔아요.','<b>PC 점검</b>: 저널 안에서 열면 PC의 목표 · 배경 · 최근 일(성장 기록, 가방 기록)이 떠요. 「이번에 조명」을 고르면 진행 모드 위쪽에 이름이 보여요.','<b>NPC 연기 메모</b>: NPC 박스를 고르고 「연기 메모」에 말투 · 버릇 · 원하는 것 · 비밀을 적어요. 진행 모드에서 그 박스를 누르면 크게 떠요.','<b>세력 시계</b>: 4 · 6 · 8칸. 조각을 눌러 채우고, 다 차면 알려 줘요. 「게임 날짜 N일마다 한 칸」을 켜면 저널의 게임 날짜가 지날 때 저절로 차요.','<b>즉흥 표</b>: 이름 · 선술집 · 소문 표에서 「굴리기」 한 번이면 메모가 생겨요. 표는 고치고 더할 수 있어요.','<b>몬스터 · 보상</b>: 몬스터 칸의 「맵에 꺼내기」는 Roll20에 !몬스터 명령을 보내요. 보상 칸의 「가방에 주기」는 저널 PC 가방에 바로 넣어요. 「물가 감 잡기」로 돈이 빵 몇 개인지 봐요.','<b>지난 이야기</b>: 「세션 끝내기」를 하면 다음 보드에 공개한 단서 · 지킨 약속 · 답한 질문 · 장면 시간을 모은 초안이 생겨요. 「준비 > 지난 이야기 초안」으로 언제든 다시 만들어요.','<b>NPC 태도 표</b>: NPC가 PC마다 적대 · 중립 · 우호 중 어떻게 보는지 칸을 눌러 적어요. 진행 모드에서 NPC를 누르면 같이 떠요.','<b>장소별 조우표</b>: 장소마다 조우 목록을 굴려 메모로 만들어요. 「고블린 x4」 같은 줄은 바로 맵에 꺼낼 수 있어요.','<b>장면 타이머</b>: 장면마다 예상 시간을 적고 시작 · 멈춤으로 재요. 진행 모드 위쪽에 지금 장면 시간이 보이고, 넘치면 빨갛게 돼요.','<b>질문 · 약속</b>: PL이 물은 것과 GM이 한 약속을 적고 체크해요. 「세션 끝내기」를 누르면 공개 안 한 단서와 못 한 약속을 다음 보드로 넘기고, 저널 세션 정리에 기록돼요.'])
   +S1('템플릿 · 정리 · 화면',['<b>템플릿</b>: 박스를 고르고 「저장」으로 박스 묶음(연결선 포함)을 저장해 두고, 「⋯ > 템플릿」에서 어느 보드에서나 불러와요.','<b>정렬</b>: 2개 이상 고르면 왼쪽 · 위쪽 맞춤, 가로 · 세로 균등, 크기 통일이 나와요. 「⋯ > 격자 맞춤」을 켜면 이동할 때 격자에 맞춰요.','<b>어두운 화면</b>은 「⋯」에서 켜요.'])
   +S1('가져오기 · 내보내기',['<b>저널 가져오기</b>: 어드벤처 저널에서 인물, 퀘스트, 지도, 아이템, 단서를 가져와요. 파일 없이 사이트 주소로 바로 가져올 수 있고, 사이트별 설정을 저장해 한꺼번에 가져오고 팀별로 나눠 담을 수 있어요. 다시 가져오면 합쳐지고 옮겨 둔 위치는 그대로예요.','<b>롤20 가져오기</b>: 롤20에서 <b>roll20_export.js</b>(API 스크립트)를 설치하고 채팅에 <b>!export all</b>을 입력하면 「EXPORT」 핸드아웃이 만들어져요. 그 글을 복사해 「⋯ > 롤20 가져오기」에 붙여넣으면 핸드아웃은 글 박스로, PC · NPC는 이미지와 이름이 있는 카드로 들어가요. 카드 테두리를 가져오기 전에 정할 수 있고, 같은 이름은 갱신만 해요.','<b>선택해서 내보내기</b>: 박스를 고르고 「내보내기」를 누르면 고른 박스만 파일로 내려받아요. 저널의 「GM 보드에서 가져오기 > 파일에서 불러오기」에서 열어요.','<b>저장 · 불러오기</b>: 「⋯」의 「저장(JSON)」 · 「불러오기」로 전체를 파일로 백업해요.'])
   +S1('서버 연결 (폰에서 보기)',['상단 「서버 연결」에 Apps Script 웹 앱 주소와 비밀번호를 넣으면 여러 기기에서 같은 내용을 봐요. 화면 위치는 기기마다 따로 기억해요.','사진 업로드를 쓰려면 <b>Code.gs</b>를 새 버전으로 다시 배포해야 해요.'])
@@ -1101,7 +1115,7 @@ function toggleStar(){snap();const bs=[...sel].map(bx).filter(Boolean),on=!bs.ev
 let playMode=false,starOnly=false;
 function playOn(){playMode=true;starOnly=false;document.body.classList.add('play');$('plstar').classList.remove('on');
   $('plb').innerHTML=S.boards.map(b=>`<option value="${b.id}"${b.id===B.id?' selected':''}>${esc(b.name)}</option>`).join('');
-  sel.clear();selBar();decorate();spotBar();clkDot();toast('진행 모드예요. 박스는 고정되고, 글과 상태는 그대로 고칠 수 있어요. ◀ 나가기로 돌아가요');setTimeout(()=>fitAll(),50)}
+  sel.clear();selBar();decorate();spotBar();clkDot();tmBar();toast('진행 모드예요. 박스는 고정되고, 글과 상태는 그대로 고칠 수 있어요. ◀ 나가기로 돌아가요');setTimeout(()=>fitAll(),50)}
 function playOff(){playMode=false;starOnly=false;actHide();document.body.classList.remove('play');decorate();setTimeout(applyView,30)}
 function playStar(){starOnly=!starOnly;$('plstar').classList.toggle('on',starOnly);decorate();if(starOnly){const l=B.boxes.filter(b=>b.star);if(l.length)fitAll(l);else toast('로 표시한 박스가 없어요. 편집 화면에서 박스를 골라 버튼을 눌러 두세요')}}
 
@@ -1435,7 +1449,7 @@ const DEFAULT_URL='';   // 배포한 Apps Script 웹앱 주소를 여기에 넣�
 let SY={url:'',key:'',rev:'',dirty:false,busy:false,off:false};
 try{SY.url=localStorage.getItem('gmb_url')||DEFAULT_URL;SY.key=localStorage.getItem('gmb_key')||'';SY.rev=localStorage.getItem('gmb_rev')||''}catch(e){SY.url=DEFAULT_URL}
 function syLabel(t,cls){const b=$('syncbtn');b.textContent=t;b.classList.toggle('on',cls==='ok')}
-function syPayload(){commit();return JSON.stringify({teams:S.teams.map(t=>({id:t.id,name:t.name,cur:t.cur,docs:t.docs,chars:t.chars,clocks:t.clocks||[],tables:t.tables||null,boards:t.boards.map(b=>({id:b.id,name:b.name,boxes:b.boxes,links:b.links,spot:b.spot||[],pcNote:b.pcNote||{},ses:b.ses||null}))})),team:S.team,kinds:S.kinds,sites:S.sites||null,tpls:S.tpls||[]})}
+function syPayload(){commit();return JSON.stringify({teams:S.teams.map(t=>({id:t.id,name:t.name,cur:t.cur,docs:t.docs,chars:t.chars,clocks:t.clocks||[],tables:t.tables||null,att:t.att||{},enc:t.enc||null,boards:t.boards.map(b=>({id:b.id,name:b.name,boxes:b.boxes,links:b.links,spot:b.spot||[],pcNote:b.pcNote||{},ses:b.ses||null,tm:b.tm||null}))})),team:S.team,kinds:S.kinds,sites:S.sites||null,tpls:S.tpls||[]})}
 function viewsGet(){try{return JSON.parse(localStorage.getItem('gmb_views')||'{}')}catch(e){return{}}}
 function viewsSave(){try{const v=viewsGet();S.teams.forEach(t=>(t===T?S.boards:t.boards).forEach(b=>v[b.id]=b.view));localStorage.setItem('gmb_views',JSON.stringify(v))}catch(e){}}
 function syApply(d){ // 서버 내용으로 바꾸기 (화면 위치·보고 있던 팀은 이 기기 것을 유지)
@@ -1545,6 +1559,10 @@ function prepMenu(){
    +'<button onclick="dlgClose();pcOpen()"><b>PC 점검</b><span>저널 PC의 목표 · 배경 · 최근 일을 보고 이번에 조명할 PC를 골라요'+(em?'':' (저널 안에서 열면 내용이 보여요)')+'</span></button>'
    +'<button onclick="dlgClose();clkOpen()"><b>세력 시계</b><span>4 · 6 · 8칸. 다 차면 알려 주고, 게임 날짜가 지나면 저절로 찰 수도 있어요</span></button>'
    +'<button onclick="dlgClose();impOpen()"><b>즉흥 표</b><span>이름 · 선술집 · 소문. 한 번 누르면 굴려서 메모로 만들어요</span></button>'
+   +'<button onclick="dlgClose();recapHere()"><b>지난 이야기 초안</b><span>앞 회차 보드에서 공개한 단서 · 지킨 약속 · 답한 질문 · 장면 시간을 모아 이 보드에 글 박스로 만들어요</span></button>'
+   +'<button onclick="dlgClose();attOpen()"><b>NPC 태도 표</b><span>NPC가 PC마다 적대 · 중립 · 우호 중 어떻게 보는지 적어 둬요</span></button>'
+   +'<button onclick="dlgClose();encOpen()"><b>장소별 조우표</b><span>장소마다 조우 목록을 두고 한 번에 굴려요</span></button>'
+   +'<button onclick="dlgClose();tmOpen()"><b>장면 타이머</b><span>장면마다 예상 시간과 실제 걸린 시간을 재요</span></button>'
    +'<button onclick="dlgClose();feelOpen()"><b>물가 감 잡기</b><span>8 cp가 빵 몇 개인지, 서민의 1년 생활비가 얼마인지. 보상 정할 때 참고해요</span></button>'
    +'<button onclick="dlgClose();sesEnd()"><b>세션 끝내기</b><span>공개 안 한 단서와 못 지킨 약속을 다음 회차 보드로 넘기고 기록해요</span></button></div>'
    +'<div class="row"><span style="flex:1"></span><button onclick="dlgClose()">닫기</button></div>');
@@ -1628,7 +1646,9 @@ function sesRun(nm){
     if(!ck){const yy=cs.length?oy+Math.ceil(cs.length/Math.min(5,cs.length))*156+120:oy;ck={id:uid(),t:'chk',slot:'ask',x:ox,y:yy,w:360,h:220,title:'질문 · 약속',body:'',c:'#cfcfcf',fs:15,who:[],z:z++,items:[]};T2.boxes.push(ck)}
     as.forEach(x=>{ck.items.push({id:uid(),t:x.it.t,k:x.it.k,who:x.it.who||'',done:0,at:x.it.at||Date.now(),from:src.name});x.it.carried=T2.id})}
   const kept=[];src.boxes.forEach(b=>{if(b.t==='chk')(b.items||[]).forEach(it=>{if(it.done)kept.push(it.t)})});
+  const tmS=tmScenes(src);tmS.forEach(x=>{if(x.start){x.spent=tmSpent(x);delete x.start}});
   src.ses={end:Date.now(),to:T2.id,toName:T2.name,clues:cs.length,asks:as.length,kept};
+  recapPut(src,T2,true);
   sel.clear();dlgClose();switchBoard(T2.id);if(made.length)fitAll(made);
   toast(`${src.name}을(를) 끝냈어요. ${T2.name}(으)로 단서 ${cs.length}개, 질문·약속 ${as.length}개를 넘겼어요`);
 }
@@ -1646,9 +1666,10 @@ function actSave(id){const b=bx(id);if(!b)return;snap();b.act={};ACTF.forEach(f=
 function actOn(){return $('actv').classList.contains('show')}
 function actHide(){$('actv').classList.remove('show')}
 function actShow(b,force){
-  if(!b||!actHas(b)){if(!force)actHide();return}const a=b.act;
+  const an=b&&String(b.title||'').trim(),ah=an?attHtml(an):'';
+  if(!b||(!actHas(b)&&!ah)){if(!force)actHide();return}const a=b.act||{};
   $('actv').innerHTML=`<div class="ah">${b.t==='img'&&b.src?`<img src="${esc(b.src)}" alt="">`:''}<b>${esc(b.title||String(b.body||'').split('\n')[0].slice(0,30)||'NPC')}</b><span style="flex:1"></span><button onclick="actHide()">닫기</button></div>`
-   +ACTF.filter(f=>a[f[0]]).map(f=>`<div class="ar${f[0]==='s'?' sec':''}"><i>${f[1]}</i><div>${esc(a[f[0]])}</div></div>`).join('');
+   +ACTF.filter(f=>a[f[0]]).map(f=>`<div class="ar${f[0]==='s'?' sec':''}"><i>${f[1]}</i><div>${esc(a[f[0]])}</div></div>`).join('')+ah;
   $('actv').classList.add('show');
 }
 /* 5) 세력 시계 */
@@ -1728,7 +1749,7 @@ function r20Send(cmd){
   toast(msg);
 }
 function monOpen(id){
-  const b=bx(id);if(!b)return;const L=bodyLines(b).map(monParse);
+  const b=bx(id);if(!b)return;const L=bodyLines(b).filter(x=>!/^—/.test(x)).map(monParse);
   dlgOpen(`<h3>몬스터 → Roll20 맵</h3><div style="font-size:12px;color:#7a6a48;margin-bottom:6px">Roll20 저널에 있는 같은 이름의 캐릭터를, GM이 지금 보고 있는 페이지의 GM 레이어에 놓아요(PL에게 안 보여요). 놓은 뒤 Roll20 채팅의 [토큰 층으로]를 누르면 PL에게 보여요. 확장이 없으면 명령이 복사돼요.</div>`
    +(L.length?L.map((m,i)=>`<div class="row"><b style="flex:1">${esc(m.name)}</b><span>×</span><input type="number" min="1" max="30" value="${m.n}" id="mn_${i}" style="width:56px"><button class="ok" onclick="monGo(${i})">맵에 꺼내기</button></div>`).join(''):'<div style="opacity:.6">몬스터 칸에 「고블린 x4」처럼 한 줄에 하나씩 적어 주세요.</div>')
    +`<div class="row">${L.length>1?'<button onclick="monAll()">모두 꺼내기</button>':''}<span style="flex:1"></span><button onclick="dlgClose()">닫기</button></div>`);
@@ -1789,6 +1810,123 @@ function feelOpen(v){
    +'<div class="row"><span style="flex:1"></span><button onclick="dlgClose()">닫기</button></div>');
   $('fe_o').innerHTML=feelHtml(cpOf($('fe_v').value));
 }
+
+/* ---------- 2026-11-30: 지난 이야기 초안 · NPC 태도 표 · 장소별 조우표 · 장면 타이머 ---------- */
+/* 지난 이야기: 이전 보드에서 공개한 단서, 지킨 약속, 답한 질문, 조명한 PC, 장면 시간을 모아 다음 보드에 글 박스로 */
+function recapText(src){
+  const t1=x=>{const t=String(x.title||'').trim();return (t&&!/^비밀 \d+$/.test(t))?t:String(x.body||'').split('\n')[0].slice(0,60)||t};
+  const rev=src.boxes.filter(b=>b.t==='memo'&&b.st>=1&&(b.slot==='secret'||CLUEK.includes(b.kind))&&t1(b));
+  const kept=[],ans=[];src.boxes.forEach(b=>{if(b.t==='chk')(b.items||[]).forEach(it=>{if(!it.done||!String(it.t||'').trim())return;(it.k==='p'?kept:ans).push(it.t+(it.who?' ('+it.who+')':''))})});
+  const tm=tmScenes(src).filter(s=>tmSpent(s)>0);
+  const L=[];
+  L.push('지난 회차: '+src.name+(src.ses&&src.ses.end?' ('+new Date(src.ses.end).toLocaleDateString('ko-KR')+' 끝냄)':''));
+  if((src.spot||[]).length)L.push('조명한 PC: '+src.spot.join(', '));
+  if(rev.length)L.push('','드러난 것',...rev.map(b=>'• '+t1(b)+(b.body&&String(b.body).trim()&&String(b.body).trim()!==t1(b)?' — '+String(b.body).trim().split('\n')[0].slice(0,80):'')));
+  if(kept.length)L.push('','지킨 약속',...kept.map(x=>'• '+x));
+  if(ans.length)L.push('','답한 질문',...ans.map(x=>'• '+x));
+  if(tm.length)L.push('','장면 시간',...tm.map(s=>'• '+(s.name||'장면')+' '+tmFmt(tmSpent(s))+(s.plan?' (예상 '+s.plan+'분)':'')));
+  if(src.ses&&(src.ses.clues||src.ses.asks))L.push('','넘어온 것: 단서 '+(src.ses.clues||0)+'개, 질문·약속 '+(src.ses.asks||0)+'개');
+  if(!rev.length&&!kept.length&&!ans.length)L.push('','(공개한 단서나 지킨 약속이 아직 없어요. 칩을 눌러 「공개함」으로 바꾸거나 질문·약속을 체크하면 여기 모여요)');
+  L.push('','— 플레이어에게 읽어 줄 말로 다듬어 쓰세요');
+  return L.join('\n');
+}
+function recapPut(src,dst,quiet){
+  let b=dst.boxes.find(x=>x.slot==='recap'&&x.from===src.id);const body=recapText(src);
+  if(b){b.body=body;b.title='지난 이야기 · '+src.name}
+  else{const bb=bounds(dst.boxes.filter(x=>x.t!=='frame'));b={id:uid(),t:'text',slot:'recap',from:src.id,x:bb?bb.x-420:0,y:bb?bb.y:0,w:380,h:clamp(80+body.split('\n').length*23,200,620),title:'지난 이야기 · '+src.name,body,c:'#c7a6d9',fs:15,who:[],z:1+Math.max(0,...dst.boxes.map(x=>x.z||1))};dst.boxes.push(b)}
+  if(!quiet)toast('「지난 이야기」 초안을 만들었어요');return b;
+}
+function recapHere(){
+  const i=S.boards.indexOf(B);if(i<1)return toast('앞 회차 보드가 없어요. 보드 탭 순서에서 이 보드 앞에 지난 회차가 있어야 해요');
+  snap();const b=recapPut(S.boards[i-1],B);render();save();sel.clear();sel.add(b.id);render();fitAll([b]);
+}
+/* NPC 태도 표: 팀마다 { NPC 이름: { PC 이름: 'h'|'n'|'f' } } */
+const ATT={h:['적대','#c0392b'],n:['중립','#8a7a5a'],f:['우호','#2f7d4f']},ATTO=['','h','n','f'];
+function atts(){return T.att=T.att||{}}
+function attOf(name){return name?atts()[String(name).trim()]:null}
+function attNpcHere(){return B.boxes.filter(b=>actable(b)&&String(b.title||'').trim()).map(b=>String(b.title).trim())}
+let attQ='';
+async function attOpen(){
+  const pcs=await pcNames(),A=atts();
+  const rows=[...new Set(attNpcHere().concat(Object.keys(A)))].filter(n=>!pcs.includes(n));
+  const npcAll=CH().filter(c=>c.c!=='#f4b8b8').map(c=>c.name).filter(n=>!rows.includes(n)&&!pcs.includes(n));
+  const q=attQ.trim().toLowerCase(),sug=q?npcAll.filter(n=>n.toLowerCase().includes(q)).slice(0,12):[];
+  window.__att={pcs};
+  dlgOpen(`<h3>NPC 태도 표 · ${esc(T.name)}</h3><div style="font-size:12px;color:#7a6a48;margin-bottom:6px">칸을 누를 때마다 없음 → 적대 → 중립 → 우호로 바뀌어요. 이 보드의 NPC 박스와 태도를 적은 NPC가 보여요. 진행 모드에서 NPC를 누르면 같이 떠요.</div>`
+   +(pcs.length?'':'<div style="color:#c0392b;font-size:12px">PC가 없어요. 「인물」에서 PC를 등록하거나 저널 안에서 열어 주세요.</div>')
+   +`<div class="atw"><table class="att"><tr><th></th>${pcs.map(p=>`<th>${esc(p)}</th>`).join('')}<th></th></tr>`
+   +rows.map(n=>`<tr><td class="an">${esc(n)}</td>${pcs.map(p=>{const v=(A[n]||{})[p]||'';return `<td><span class="atc a-${v||'x'}" data-n="${esc(n)}" data-p="${esc(p)}">${v?ATT[v][0]:'·'}</span></td>`}).join('')}<td>${A[n]?`<span class="atx" data-n="${esc(n)}" title="이 NPC의 태도를 모두 지우기">&#215;</span>`:''}</td></tr>`).join('')+'</table></div>'
+   +(rows.length?'':'<div style="opacity:.6;padding:6px">아직 NPC가 없어요. 아래에서 이름을 찾아 더해요.</div>')
+   +`<div class="row"><input type="text" id="att_q" placeholder="NPC 이름 찾아서 더하기 (인물 목록에서)" value="${esc(attQ)}"><button onclick="attAddFree()">이 이름으로 더하기</button></div>`
+   +(sug.length?`<div class="atsug">${sug.map(n=>`<span data-add="${esc(n)}">${esc(n)}</span>`).join('')}</div>`:'')
+   +'<div class="row"><span style="flex:1"></span><button class="ok" onclick="dlgClose()">닫기</button></div>');
+  $('dlgbox').classList.add('wide');
+  const qi=$('att_q');qi.oninput=()=>{attQ=qi.value;clearTimeout(attOpen.t);attOpen.t=setTimeout(()=>{attOpen().then(()=>{const x=$('att_q');if(x){x.focus();x.setSelectionRange(x.value.length,x.value.length)}})},250)};
+}
+function attAddFree(){const n=($('att_q').value||'').trim();if(!n)return;atts()[n]=atts()[n]||{};attQ='';save();attOpen()}
+document.addEventListener('click',e=>{
+  const c=e.target.closest&&e.target.closest('#dlgbox .atc');
+  if(c){const A=atts(),n=c.dataset.n,p=c.dataset.p,o=A[n]=A[n]||{},v=ATTO[(ATTO.indexOf(o[p]||'')+1)%ATTO.length];if(v)o[p]=v;else delete o[p];save();c.className='atc a-'+(v||'x');c.textContent=v?ATT[v][0]:'·';return}
+  const x=e.target.closest&&e.target.closest('#dlgbox .atx');if(x){delete atts()[x.dataset.n];save();attOpen();return}
+  const s=e.target.closest&&e.target.closest('#dlgbox .atsug span');if(s){atts()[s.dataset.add]=atts()[s.dataset.add]||{};attQ='';save();attOpen()}
+});
+function attHtml(name){const o=attOf(name);if(!o||!Object.keys(o).length)return '';return '<div class="ar"><i>PC를 보는 태도</i><div class="atl">'+Object.keys(o).map(p=>`<span style="--ac:${ATT[o[p]][1]}">${esc(p)} <b>${ATT[o[p]][0]}</b></span>`).join('')+'</div></div>'}
+/* 장소별 조우표 */
+const ENC_DEF=[
+  {loc:'도시 거리 (밤)',items:['소매치기 하나가 PC의 주머니를 노린다','경비대 순찰 x2 — 통행 이유를 묻는다','깡패 x4','술 취한 귀족이 시비를 건다','거대 쥐 x6','아무 일도 없다. 멀리서 종소리']},
+  {loc:'숲길',items:['늑대 x3','산적 x5 — 통행료를 요구한다','부상당한 사냥꾼이 도움을 청한다','오울베어','버려진 마차와 흩어진 짐','고블린 x4 — 매복']},
+  {loc:'하수도 · 지하',items:['거대 쥐 x8','젤라틴 큐브','좀비 x4','밀수꾼 x3 — 물건을 옮기는 중','무너진 통로 — 다른 길을 찾아야 한다','쿠오-토아 x2']}
+];
+function encs(){if(!T.enc)T.enc=JSON.parse(JSON.stringify(ENC_DEF)).map(t=>Object.assign({id:uid()},t));return T.enc}
+let encEditI=-1;
+function encOpen(){
+  const L=encs();
+  dlgOpen(`<h3>장소별 조우표</h3><div style="font-size:12px;color:#7a6a48;margin-bottom:6px">「굴리기」를 누르면 하나 뽑아서 메모로 만들어요. 「고블린 x4」처럼 적은 줄은 메모에 「맵에 꺼내기」 버튼이 붙어요.</div>`
+   +L.map((t,i)=>encEditI===i?`<div class="imr"><input type="text" id="enc_n" value="${esc(t.loc)}" style="width:100%;box-sizing:border-box"><textarea id="enc_t" rows="8" placeholder="한 줄에 하나씩">${esc(t.items.join('\n'))}</textarea><div class="row"><button onclick="encDel(${i})" style="color:#c0392b">표 지우기</button><span style="flex:1"></span><button onclick="encEditI=-1;encOpen()">취소</button><button class="ok" onclick="encSave(${i})">저장</button></div></div>`
+     :`<div class="imr"><div class="row" style="margin:0"><b style="flex:1">${esc(t.loc)}</b><small style="opacity:.6">${t.items.length}줄</small><button onclick="encEditI=${i};encOpen()">고치기</button><button class="ok" onclick="encRoll(${i})">굴리기</button></div><div class="imlast">${t.last?'지난번: '+esc(t.last):''}</div></div>`).join('')
+   +`<div class="row"><button onclick="encAdd()">＋ 장소 추가</button><span style="flex:1"></span><button onclick="dlgClose()">닫기</button></div>`);
+}
+function encAdd(){encs().push({id:uid(),loc:'새 장소',items:[]});encEditI=encs().length-1;save();encOpen()}
+async function encDel(i){if(!(await jConfirm('「'+encs()[i].loc+'」 조우표를 지울까요?')))return encOpen();encs().splice(i,1);encEditI=-1;save();encOpen()}
+function encSave(i){const t=encs()[i];t.loc=$('enc_n').value.trim()||'장소';t.items=$('enc_t').value.split('\n').map(x=>x.trim()).filter(Boolean);encEditI=-1;save();encOpen()}
+function encRoll(i){
+  const t=encs()[i];if(!t.items.length)return toast('표에 줄이 없어요. 「고치기」로 적어 주세요');
+  const k=Math.floor(Math.random()*t.items.length),v=t.items[k];t.last=v;
+  const r=vp.getBoundingClientRect(),vv=B.view;encRoll.n=((encRoll.n||0)+1)%6;snap();
+  const mon=/[x×]\s*\d+\s*(—|$)|^[^—]*\s[x×]\d/.test(v)||/^(오울베어|젤라틴 큐브)/.test(v);
+  const ml=v.split(/\s+—\s+/)[0];
+  const b={id:uid(),t:'text',x:Math.round((r.width/2-vv.x)/vv.z-150+encRoll.n*28),y:Math.round((r.height/2-vv.y)/vv.z-90+encRoll.n*28),w:300,h:150,title:'조우 · '+t.loc+' ('+(k+1)+'/'+t.items.length+')',body:mon?ml+(ml!==v?'\n'+v.slice(ml.length).replace(/^\s*—\s*/,'— '):''):v,c:'#e6a58f',fs:15,who:[],z:1+Math.max(0,...B.boxes.map(x=>x.z||1)),enc:t.loc};
+  if(mon)b.slot='mon';
+  B.boxes.push(b);render();save();encOpen();toast(t.loc+': '+v);
+}
+/* 장면 타이머: 보드마다 { scenes:[{id,name,plan(분),spent(ms),start}], cur } */
+function tmB(bd){bd=bd||B;return bd.tm=bd.tm||{scenes:[],cur:''}}
+function tmScenes(bd){return (bd.tm&&bd.tm.scenes)||[]}
+function tmSpent(s){return (s.spent||0)+(s.start?Date.now()-s.start:0)}
+function tmFmt(ms){const m=Math.floor(ms/60000),s=Math.floor(ms%60000/1000);return m>=60?Math.floor(m/60)+'시간 '+(m%60)+'분':m+':'+String(s).padStart(2,'0')}
+function tmFromSlot(){
+  const t=tmB(),sc=B.boxes.find(b=>b.slot==='scene');if(!sc)return toast('이 보드에 「장면」 칸이 없어요');
+  const L=String(sc.body||'').split('\n').map(x=>x.replace(/^\s*(\d+[.)]|[•·\-*])\s*/,'').trim()).filter(Boolean);
+  if(!L.length)return toast('장면 칸이 비었어요');let n=0;
+  L.forEach(x=>{const m=x.match(/^(.*?)\s*\(?(\d+)\s*분\)?\s*$/),name=(m?m[1]:x).trim(),plan=m?+m[2]:0;if(!t.scenes.some(s=>s.name===name)){t.scenes.push({id:uid(),name,plan,spent:0});n++}});
+  save();tmOpen();toast(n?n+'개 장면을 가져왔어요':'새로 가져올 장면이 없어요');
+}
+function tmOpen(){
+  const t=tmB(),tot=t.scenes.reduce((a,s)=>a+tmSpent(s),0),plan=t.scenes.reduce((a,s)=>a+(+s.plan||0),0);
+  dlgOpen(`<h3>장면 타이머 · ${esc(B.name)}</h3><div style="font-size:12px;color:#7a6a48;margin-bottom:6px">장면마다 예상 시간(분)을 적고 「시작」을 누르면 재요. 다른 장면을 시작하면 앞 장면은 멈춰요. 예상보다 길어지면 빨갛게 바뀌어요.</div><div id="tml">`
+   +t.scenes.map((s,i)=>{const sp=tmSpent(s),over=s.plan&&sp>s.plan*60000;return `<div class="tmr${s.start?' on':''}${over?' over':''}"><input type="text" value="${esc(s.name)}" placeholder="장면 이름" oninput="tmB().scenes[${i}].name=this.value;save()"><input type="number" min="0" max="600" value="${s.plan||''}" placeholder="분" onchange="tmB().scenes[${i}].plan=+this.value||0;save();tmOpen()" title="예상 시간(분)"><span class="tmv" data-i="${i}">${tmFmt(sp)}</span><button onclick="tmGo(${i})">${s.start?'멈춤':'시작'}</button><button onclick="tmReset(${i})" title="0으로">0</button><span class="ckx" onclick="tmDel(${i})">&#215;</span></div>`}).join('')
+   +`</div><div class="tmt">합계 <b id="tm_tot">${tmFmt(tot)}</b>${plan?' / 예상 '+plan+'분':''}</div>`
+   +`<div class="row"><button onclick="tmB().scenes.push({id:uid(),name:'',plan:0,spent:0});save();tmOpen()">＋ 장면</button><button onclick="tmFromSlot()" title="장면 칸의 줄을 가져와요. 「시장 추격 (20분)」처럼 적으면 예상 시간도 들어가요">장면 칸에서 가져오기</button><span style="flex:1"></span><button class="ok" onclick="dlgClose()">닫기</button></div>`);
+}
+function tmGo(i){const t=tmB(),s=t.scenes[i],now=Date.now();if(s.start){s.spent=tmSpent(s);delete s.start;t.cur=''}else{t.scenes.forEach(x=>{if(x.start){x.spent=tmSpent(x);delete x.start}});s.start=now;t.cur=s.id}save();tmOpen();tmBar()}
+function tmReset(i){const s=tmB().scenes[i];s.spent=0;if(s.start)s.start=Date.now();save();tmOpen();tmBar()}
+function tmDel(i){tmB().scenes.splice(i,1);save();tmOpen();tmBar()}
+function tmBar(){
+  const e=$('pltm');if(!e||!B)return;const s=tmScenes(B).find(x=>x.start);
+  if(!s){e.textContent='타이머';e.classList.remove('run','over');return}
+  const sp=tmSpent(s);e.textContent=(s.name||'장면')+' '+tmFmt(sp)+(s.plan?' / '+s.plan+'분':'');e.classList.add('run');e.classList.toggle('over',!!(s.plan&&sp>s.plan*60000));
+}
+setInterval(()=>{try{tmBar();if(dlgOn){document.querySelectorAll('#tml .tmv').forEach(el=>{const s=tmScenes(B)[+el.dataset.i];if(s&&s.start)el.textContent=tmFmt(tmSpent(s))});const tt=$('tm_tot');if(tt)tt.textContent=tmFmt(tmScenes(B).reduce((a,s)=>a+tmSpent(s),0))}}catch(e){}},1000);
 
 /* ---------- 시작 ---------- */
 load();drawTeams();drawTabs();render();themeApply();snapLabel();
