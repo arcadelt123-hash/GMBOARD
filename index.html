@@ -1976,7 +1976,10 @@ function ebOpen(pre){
   if(pre&&pre.length&&ebM)ebM.load(pre);
 }
 /* 2026-12-01 Roll20 연동: Roll20에서 GM이 !약속·!질문으로 보낸 것 → 그 팀의 지금 보드 '질문 · 약속' 목록 (저널이 같은 주소의 gmb_inbox에 쌓아 둬요) */
-function gbInbox(){try{if(!S||!B)return;let L=[];try{L=JSON.parse(localStorage.getItem('gmb_inbox')||'[]')}catch(e){L=[]}if(!Array.isArray(L))L=[];
+/* 저널은 저장 키에 'pandelver:' 같은 접두어를 붙여 써요. 그래서 접두어가 붙은 gmb_inbox / gmb_pubmark도 같이 읽어요 */
+function gbKeys(n){const r=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k===n||(k&&k.endsWith(':'+n)))r.push(k)}}catch(e){}return r}
+function gbTake(n){let L=[];gbKeys(n).forEach(k=>{let a=[];try{a=JSON.parse(localStorage.getItem(k)||'[]')}catch(e){}if(Array.isArray(a))L=L.concat(a);if(k!==n)try{localStorage.removeItem(k)}catch(e){}});return L}
+function gbInbox(){try{if(!S||!B)return;let L=gbTake('gmb_inbox');
   const K=s=>String(s||'').replace(/\s+/g,'').toLowerCase();let n=0;const left=[];
   L.forEach(x=>{if(!x||!String(x.t||'').trim())return;const g=K(x.g),tm=S.teams.find(t=>{const k=K(t.name);return k&&g&&(g.indexOf(k)>=0||k.indexOf(g)>=0)})||T;
     if(!tm){left.push(x);return}if(tm===T)commit();const bd=(tm.boards||[]).find(b=>b.id===tm.cur)||(tm.boards||[])[0];if(!bd){left.push(x);return}
@@ -1985,9 +1988,9 @@ function gbInbox(){try{if(!S||!B)return;let L=[];try{L=JSON.parse(localStorage.g
     ck.items=ck.items||[];if(ck.items.some(it=>it.r20===x.id))return;
     ck.items.push({id:uid(),t:String(x.t).slice(0,200),k:x.k==='p'?'p':'q',who:String(x.who||'').slice(0,30),done:0,at:x.at||Date.now(),r20:x.id});n++});
   localStorage.setItem('gmb_inbox',JSON.stringify(left));
-  let M=[];try{M=JSON.parse(localStorage.getItem('gmb_pubmark')||'[]')}catch(e){M=[]}if(Array.isArray(M)&&M.length){commit();const ml=[];M.forEach(m=>{let hit=0;S.teams.forEach(t=>(t.boards||[]).forEach(bd=>(bd.boxes||[]).forEach(b=>{if(b&&m&&b.id===m.id){b.pub=m.at||Date.now();if(b.t==='memo')b.st=1;delete b.snd;hit=1}})));if(hit)n++;else if(m&&Date.now()-(m.at||0)<7*86400000)ml.push(m)});localStorage.setItem('gmb_pubmark',JSON.stringify(ml))}
+  let M=gbTake('gmb_pubmark');if(M.length){commit();const ml=[];M.forEach(m=>{let hit=0;S.teams.forEach(t=>(t.boards||[]).forEach(bd=>(bd.boxes||[]).forEach(b=>{if(b&&m&&b.id===m.id){b.pub=m.at||Date.now();if(b.t==='memo')b.st=1;delete b.snd;hit=1}})));if(hit)n++;else if(m&&Date.now()-(m.at||0)<7*86400000)ml.push(m)});localStorage.setItem('gmb_pubmark',JSON.stringify(ml))}
   if(n){render();save();toast('Roll20에서 '+n+'개를 반영했어요 (질문·약속, 공개 표시)')}}catch(e){}}
-window.addEventListener('storage',e=>{if(e.key==='gmb_inbox'||e.key==='gmb_pubmark')gbInbox()});setTimeout(gbInbox,1500);setInterval(gbInbox,15000);
+window.addEventListener('storage',e=>{if(e.key&&/(^|:)gmb_(inbox|pubmark)$/.test(e.key))gbInbox()});setTimeout(gbInbox,1500);setInterval(gbInbox,15000);
 function ebFromMon(){const L=(window.__mon||[]).map((m,i)=>({name:m.name,n:Math.max(1,Math.min(30,+($('mn_'+i)||{}).value||m.n||1))}));dlgClose();ebOpen(L)}
 </script>
 <script src="enc.js?v=3"></script>
