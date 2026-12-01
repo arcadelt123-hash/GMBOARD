@@ -1975,6 +1975,17 @@ function ebOpen(pre){
   p.classList.add('show');
   if(pre&&pre.length&&ebM)ebM.load(pre);
 }
+/* 2026-12-01 Roll20 연동: Roll20에서 GM이 !약속·!질문으로 보낸 것 → 그 팀의 지금 보드 '질문 · 약속' 목록 (저널이 같은 주소의 gmb_inbox에 쌓아 둬요) */
+function gbInbox(){try{if(!S||!B)return;let L=[];try{L=JSON.parse(localStorage.getItem('gmb_inbox')||'[]')}catch(e){L=[]}if(!Array.isArray(L)||!L.length)return;
+  const K=s=>String(s||'').replace(/\s+/g,'').toLowerCase();let n=0;const left=[];
+  L.forEach(x=>{if(!x||!String(x.t||'').trim())return;const g=K(x.g),tm=S.teams.find(t=>{const k=K(t.name);return k&&g&&(g.indexOf(k)>=0||k.indexOf(g)>=0)})||T;
+    if(!tm){left.push(x);return}if(tm===T)commit();const bd=(tm.boards||[]).find(b=>b.id===tm.cur)||(tm.boards||[])[0];if(!bd){left.push(x);return}
+    let ck=(bd.boxes||[]).find(b=>b.t==='chk'&&b.slot==='ask')||(bd.boxes||[]).find(b=>b.t==='chk');
+    if(!ck){ck={id:uid(),t:'chk',slot:'ask',x:60,y:60,w:360,h:220,title:'질문 · 약속',body:'',c:'#cfcfcf',fs:15,who:[],items:[],z:1+Math.max(0,...(bd.boxes||[]).map(b=>b.z||1))};bd.boxes.push(ck)}
+    ck.items=ck.items||[];if(ck.items.some(it=>it.r20===x.id))return;
+    ck.items.push({id:uid(),t:String(x.t).slice(0,200),k:x.k==='p'?'p':'q',who:String(x.who||'').slice(0,30),done:0,at:x.at||Date.now(),r20:x.id});n++});
+  localStorage.setItem('gmb_inbox',JSON.stringify(left));if(n){render();save();toast('Roll20에서 질문·약속 '+n+'개를 받았어요')}}catch(e){}}
+window.addEventListener('storage',e=>{if(e.key==='gmb_inbox')gbInbox()});setTimeout(gbInbox,1500);setInterval(gbInbox,15000);
 function ebFromMon(){const L=(window.__mon||[]).map((m,i)=>({name:m.name,n:Math.max(1,Math.min(30,+($('mn_'+i)||{}).value||m.n||1))}));dlgClose();ebOpen(L)}
 </script>
 <script src="enc.js?v=3"></script>
