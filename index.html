@@ -1477,7 +1477,7 @@ async function syPush(){
   if(!SY.url||SY.busy)return;if(!SY.dirty)return;SY.busy=true;
   try{
     const r=await syCall('POST',{rev:SY.rev,data:syPayload()});
-    if(r.ok){SY.rev=r.rev;SY.dirty=false;localStorage.setItem('gmb_rev',SY.rev);syLabel('동기화됨','ok')}
+    if(r.ok){SY.rev=r.rev;SY.dirty=false;localStorage.setItem('gmb_rev',SY.rev);syLabel('동기화됨','ok');try{localStorage.removeItem('gmb_inbox_keep')}catch(e){}}
     else if(r.conflict){
       SY.busy=false;
       try{localStorage.setItem('gmb_conflict_bak',JSON.stringify({t:Date.now(),data:syPayload()}))}catch(e){}
@@ -1494,13 +1494,14 @@ async function syPull(force){
     const r=await syCall('GET','get');
     if(!r.ok){syLabel(''+(r.error==='auth'?'비밀번호가 달라요':'연결 실패'));return}
     if(!r.rev||!r.data){ // 서버가 비어 있으면 이 기기 내용을 올려요
-      SY.dirty=true;SY.rev='';await syPush();syMigrate();return}
+      SY.dirty=true;SY.rev='';await syPush();syMigrate();SY.pulled=true;return}
     if(r.rev!==SY.rev||force){
       if(SY.dirty&&!force)return; // 내 변경이 먼저
       const a=document.activeElement;if(!force&&a&&(/INPUT|TEXTAREA/.test(a.tagName)||a.isContentEditable))return;
       syApply(JSON.parse(r.data));SY.rev=r.rev;localStorage.setItem('gmb_rev',SY.rev);
     }
     syLabel('동기화됨','ok');syMigrate();
+    const first=!SY.pulled;SY.pulled=true;if(first||force)setTimeout(gbInbox,300);
   }catch(e){syLabel('오프라인')}
 }
 async function syncSetup(){
@@ -1979,7 +1980,7 @@ function ebOpen(pre){
 /* 저널은 저장 키에 'pandelver:' 같은 접두어를 붙여 써요. 그래서 접두어가 붙은 gmb_inbox / gmb_pubmark도 같이 읽어요 */
 function gbKeys(n){const r=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k===n||(k&&k.endsWith(':'+n)))r.push(k)}}catch(e){}return r}
 function gbTake(n){let L=[];gbKeys(n).forEach(k=>{let a=[];try{a=JSON.parse(localStorage.getItem(k)||'[]')}catch(e){}if(Array.isArray(a))L=L.concat(a);if(k!==n)try{localStorage.removeItem(k)}catch(e){}});return L}
-function gbInbox(){try{if(!S||!B)return;let L=gbTake('gmb_inbox');
+function gbInbox(){try{if(!S||!B)return;if(SY.url&&!SY.pulled)return;/* 서버에서 처음 받아 온 뒤에 넣어야 충돌 창이 안 떠요 */let K0=[];try{K0=JSON.parse(localStorage.getItem('gmb_inbox_keep')||'[]')}catch(e){}if(!Array.isArray(K0))K0=[];let L=gbTake('gmb_inbox').concat(K0.filter(x=>x&&Date.now()-(x.at||0)<864e5));
   const K=s=>String(s||'').replace(/\s+/g,'').toLowerCase();let n=0;const left=[];
   L.forEach(x=>{if(!x||!String(x.t||'').trim())return;const g=K(x.g),tm=S.teams.find(t=>{const k=K(t.name);return k&&g&&(g.indexOf(k)>=0||k.indexOf(g)>=0)})||T;
     if(!tm){left.push(x);return}if(tm===T)commit();const bd=(tm.boards||[]).find(b=>b.id===tm.cur)||(tm.boards||[])[0];if(!bd){left.push(x);return}
@@ -1988,6 +1989,7 @@ function gbInbox(){try{if(!S||!B)return;let L=gbTake('gmb_inbox');
     ck.items=ck.items||[];if(ck.items.some(it=>it.r20===x.id))return;
     ck.items.push({id:uid(),t:String(x.t).slice(0,200),k:x.k==='p'?'p':'q',who:String(x.who||'').slice(0,30),done:0,at:x.at||Date.now(),r20:x.id});n++});
   localStorage.setItem('gmb_inbox',JSON.stringify(left));
+  try{const ids=new Set(left.map(x=>x.id)),kp=[],sk=new Set();L.forEach(x=>{if(x&&!ids.has(x.id)&&!sk.has(x.id)){sk.add(x.id);kp.push(x)}});if(SY.url&&kp.length)localStorage.setItem('gmb_inbox_keep',JSON.stringify(kp.slice(-60)));else localStorage.removeItem('gmb_inbox_keep')}catch(e){}/* 서버에 저장될 때까지 들고 있어요 (충돌로 서버 내용을 불러와도 다시 넣어요) */
   let M=gbTake('gmb_pubmark');if(M.length){commit();const ml=[];M.forEach(m=>{let hit=0;S.teams.forEach(t=>(t.boards||[]).forEach(bd=>(bd.boxes||[]).forEach(b=>{if(b&&m&&b.id===m.id){b.pub=m.at||Date.now();if(b.t==='memo')b.st=1;delete b.snd;hit=1}})));if(hit)n++;else if(m&&Date.now()-(m.at||0)<7*86400000)ml.push(m)});localStorage.setItem('gmb_pubmark',JSON.stringify(ml))}
   if(n){render();save();toast('Roll20에서 '+n+'개를 반영했어요 (질문·약속, 공개 표시)')}}catch(e){}}
 window.addEventListener('storage',e=>{if(e.key&&/(^|:)gmb_(inbox|pubmark)$/.test(e.key))gbInbox()});setTimeout(gbInbox,1500);setInterval(gbInbox,15000);
